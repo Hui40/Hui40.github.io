@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software" data-motion data-radius="sharp" data-buttons="pill">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="page-type" content="software"><meta name="site-kind" content="software">
+<meta name="description" content="跟着小橘，在浏览器模拟终端里亲手敲命令，用 ssh-tool 完成安装、密码登录和密钥登录。支持 Linux、Termux 和 Windows 客户端。">
+<meta name="theme-color" content="#f7f9fe">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<title>SSH 新手训练场 · ssh-tool | 慧妈的博客</title>
+<link rel="icon" href="cat.svg"><link rel="canonical" href="https://huimanb.top/ssh-tool/">
+<meta property="og:title" content="SSH 新手训练场 · ssh-tool"><meta property="og:type" content="website">
+<meta property="og:description" content="在浏览器里练习连接第一台 Linux 服务器。"><meta property="og:image" content="https://huimanb.top/ssh-tool/cat.svg"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="lab.css">
+<script type="module" src="motion.js"></script><script defer src="lab.js"></script>
+</head>
+<body>
+<!-- Software lab / centred workflow, blueprint blue, stack, space. Single interactive workspace. -->
+<header class="nav"><div class="wrap">
+  <a class="skip" href="#workspace">跳到练习</a>
+  <a class="brand" href="/ssh-tool/"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#285be5"/><path d="m9 11 7 7-7 7m10-1h8" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>ssh-tool</a><span class="version">v1.2.2</span>
+  <nav aria-label="训练场导航">
+    <button id="manual"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>安装指南</button>
+    <a href="https://github.com/Hui40/ssh-tool" target="_blank" rel="noopener noreferrer" aria-label="GitHub 项目"><svg viewBox="0 0 16 16" class="gh"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.88.31-1.6.82-2.16-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.16 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub</span></a>
+    <a href="/" aria-label="返回博客"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/></svg><span>返回博客</span></a>
+  </nav>
+</div></header>
+<main><section class="hero" data-enter aria-labelledby="title"><div class="wrap">
+  <div class="hero-text">
+    <h1 id="title"><span>SSH</span> 新手训练场</h1>
+    <p class="hero__lead">跟着小橘，在模拟终端里亲手敲命令，连上你的第一台 Linux 服务器。</p>
+    <div class="os" aria-label="选择练习客户端" role="group">
+      <button data-os="linux" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>Linux</button>
+      <button data-os="termux" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></svg>Termux</button>
+      <button data-os="windows" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 3h20v14H2zM8 21h8m-4-4v4"/></svg>Windows</button>
+    </div>
+    <div class="hero-actions">
+      <a class="hero-cta" href="#lab">开始练习<svg viewBox="0 0 24 24"><path d="M12 5v14m0 0-6-6m6 6 6-6"/></svg></a>
+      <span class="hero-meta">不用装软件 · 不会连接真实服务器</span>
+    </div>
+    <div class="hero-demo" data-ui data-visual aria-hidden="true">
+      <div class="hero-demo__bar"><span class="terminal-dots"><i></i><i></i><i></i></span><span>linux · ssht v1.2.2</span></div>
+      <div class="hero-demo__body">
+        <p><span class="hd-prompt">you@linux:~$</span> curl -fsSL https://raw.githubusercontent.com/Hui40/ssh-tool/main/install.sh | bash</p>
+        <p class="hd-ok">[成功] ssh-tool 安装完成</p>
+        <p><span class="hd-prompt">you@linux:~$</span> source ~/.bashrc</p>
+        <p><span class="hd-prompt">you@linux:~$</span> ssht</p>
+        <p class="hd-menu"> ssht ─────────────── v1.2.2 · 0 台主机</p>
+        <p class="hd-menu">  1 连接服务器   2 SSH 管理   3 设置与关于   h 常用主机   0 退出</p>
+        <p><span class="hd-prompt">you@linux:~$</span> ssht 我的服务器</p>
+        <p class="hd-link">Welcome to Ubuntu 24.04.2 LTS (GNU/Linux 6.8.0-51-generic x86_64)</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+<section class="lab" id="lab" aria-labelledby="lab-title"><div class="wrap">
+  <h2 id="lab-title">先创建虚拟服务器，再进终端亲手敲命令</h2>
+  <p class="lab-lead">选好客户端，跟着小橘一步一步输入命令；卡住了就看左侧提示，也可以点“帮我输入到终端”。</p>
+  <ol id="steps" aria-label="练习进度"></ol>
+  <div class="desk" id="workspace" tabindex="-1">
+    <aside class="guide">
+      <div class="coach"><img src="cat.svg" width="78" height="78" alt="戴着耳机的橘猫"><div><strong>小橘</strong><small><i></i> 你的 SSH 向导</small></div></div>
+      <div id="hint" role="status"></div>
+      <div id="facts"></div>
+      <div class="tip"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M9 15C9 12 5 12 5 8a7 7 0 1 1 14 0c0 4-4 4-4 7Z"/></svg><div><b>小知识</b><p id="tip"></p></div></div>
+    </aside>
+    <div class="app-frame" id="work" data-ui data-visual role="region" aria-label="ssht 互动练习区：虚拟服务器控制台与模拟终端"><noscript>打开浏览器的 JavaScript 即可开始练习。</noscript></div>
+  </div>
+  <div class="foot"><span><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>仅在浏览器内模拟，不会连接真实服务器</span><button id="reset" class="action secondary"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>重新练习</button></div>
+</div></section></main>
+<dialog id="reader" aria-labelledby="heading"><div class="dialog-head"><h2 id="heading"></h2><button aria-label="关闭" id="close">×</button></div><div id="article"></div></dialog>
+</body></html>
