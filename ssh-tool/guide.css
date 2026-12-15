@@ -1,0 +1,329 @@
+/* ============ 游戏化引导层：角色、气泡、聚光灯、任务卡、终端 Dock ============ */
+[hidden]{display:none!important}
+.nav{z-index:80}
+html[data-busy="true"]{--busy:1}
+
+/* ---------- 任务卡 ---------- */
+.desk{grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:stretch}
+.guide{position:sticky;top:calc(var(--nav) + 16px);align-self:stretch;height:100%;display:flex;flex-direction:column;gap:0;padding:0;max-height:calc(100svh - var(--nav) - 32px);overflow:visible}
+.guide-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid #edf1f7;flex:none;background:linear-gradient(180deg,#fbfcff,#f6f8fd);border-radius:12px 12px 0 0}
+.guide-heading{min-width:0;display:flex;flex-direction:column;gap:1px}
+.guide-kicker{font:650 10px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#1d47b8}
+#guide-title{font-size:14px;line-height:1.35;letter-spacing:-.015em;color:#1a2333;font-weight:750}
+.guide-tools{display:none;align-items:center;gap:4px;flex:none}
+.guide-panel{display:flex;flex-direction:column;gap:13px;padding:14px 16px 16px;min-height:0;overflow:auto;scrollbar-width:thin}
+.coach{display:flex;align-items:center;gap:10px;min-width:0}
+.coach-avatar{width:44px;height:44px;flex:none;border-radius:13px;background:#fff7ee;border:1px solid #f0dfc8;display:grid;place-items:center;overflow:hidden}
+.coach-avatar img{width:40px;height:40px;display:block;object-fit:contain}
+.coach strong{display:block;font-size:15px;line-height:1.25}
+.coach small{display:flex;align-items:center;gap:5px;margin-top:2px;color:var(--muted);font-size:11px;white-space:nowrap}
+.coach i{width:7px;height:7px;background:#47a46e;border-radius:50%;display:inline-block;box-shadow:0 0 0 3px rgb(71 164 110/.14)}
+.buddy-switch{margin-left:auto;display:inline-flex;gap:2px;padding:2px;border:1px solid #dbe3f0;border-radius:9px;background:#f5f8fd;flex:none}
+.buddy-switch button{min-width:34px;height:34px;border:0;border-radius:7px;background:transparent;color:#637089;font:750 12px var(--sans);padding:0 6px;transition:background .18s ease,color .18s ease,box-shadow .18s ease}
+.buddy-switch button:hover{color:var(--blue-dark)}
+.buddy-switch button[aria-pressed="true"]{background:#fff;color:var(--blue-dark);box-shadow:0 2px 6px rgb(24 46 96/.12)}
+.buddy-switch button:focus-visible,.guide-mini:focus-visible,.buddy-action:focus-visible{outline:3px solid #173789;outline-offset:2px}
+.guide #hint{font-size:14px;line-height:1.62;min-height:84px;color:#313947}
+.guide #hint.hint-in{animation:hintIn .25s var(--ease)}
+.guide #facts{display:grid;gap:6px}
+.guide .tip{margin-top:auto}
+.guide .hint-code{font-size:11.5px;line-height:1.55;padding:7px 8px}
+.key-hint{display:flex;align-items:center;gap:4px;margin:0;color:#4d596b;font-size:11px;line-height:1.4}
+.key-hint kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border:1px solid #cfd8e7;border-bottom-width:2px;border-radius:5px;background:#fbfcff;color:#44506a;font:600 10px var(--mono)}
+#hint p{margin:0 0 7px}
+#hint p:last-of-type{margin-bottom:0}
+.fill-btn{display:inline-flex;align-items:center;margin-top:7px;min-height:36px}
+
+/* ---------- 向导角色与气泡 ---------- */
+.buddy{position:fixed;left:0;top:0;z-index:70;display:flex;align-items:flex-end;gap:8px;width:max-content;max-width:min(372px,calc(100vw - 32px));pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(-999px,-999px,0);transition:transform .56s cubic-bezier(.22,.9,.3,1),opacity .26s ease;will-change:transform}
+.buddy.is-visible{opacity:1;visibility:visible}
+.buddy.is-tracking{transition:opacity .2s ease}
+.buddy-bubble{position:relative;flex:0 1 auto;min-width:170px;max-width:256px;padding:9px 12px 10px;border:1.5px solid #c3d2ef;border-radius:15px;background:#fff;box-shadow:0 14px 34px rgb(20 38 84/.16);pointer-events:auto;transform-origin:88% 100%}
+.buddy-bubble:after{content:"";position:absolute;right:-7px;top:50%;width:12px;height:12px;margin-top:-6px;background:#fff;border-top:1.5px solid #c3d2ef;border-right:1.5px solid #c3d2ef;transform:rotate(45deg);border-radius:0 2px 0 0}
+.buddy-bubble.is-pop{animation:bubblePop .24s var(--ease)}
+.buddy-bubble.is-nudging{border-color:#e8c477;box-shadow:0 14px 34px rgb(110 76 12/.16),0 0 0 4px rgb(255 201 77/.15)}
+.buddy-meta{display:flex;align-items:center;gap:6px;margin-bottom:2px;min-width:0}
+.buddy-name{font-size:11px;font-weight:800;color:#1b3f8f;letter-spacing:.02em}
+.buddy-tag{font-size:10px;color:#596579;background:#f1f5fc;border-radius:99px;padding:1px 6px;white-space:nowrap;transition:background .2s ease,color .2s ease}
+#buddy-speech{margin:0;font-size:13px;line-height:1.46;color:#2b3547;font-weight:500;overflow-wrap:anywhere}
+.buddy-code{display:block;margin-top:6px;padding:4px 7px;border-radius:5px;background:#111823;color:#e8f1fb;font:11px/1.45 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.buddy-action{display:none}
+.buddy-badge{position:absolute;right:12px;top:-12px;z-index:2;display:inline-flex;align-items:center;min-height:22px;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:750;line-height:1;white-space:nowrap;border:1px solid transparent;box-shadow:0 4px 10px rgb(20 38 84/.14);background:#eef3ff;color:#1d48b8}
+.buddy-badge[data-tone="success"]{background:#e9f8ef;color:#136b45;border-color:#bfe5cf}
+.buddy-badge[data-tone="error"]{background:#fff1ef;color:#9e3b33;border-color:#f2c9c3}
+.buddy-badge.is-pop{animation:badgePop .3s var(--ease)}
+.buddy-figure{position:relative;width:94px;height:94px;flex:none;display:grid;place-items:end center;transform-origin:50% 100%;filter:drop-shadow(0 8px 10px rgb(20 38 84/.15))}
+.buddy-art{display:block;width:100%;height:100%}
+.buddy-arrow{position:absolute;left:10px;top:-13px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1.5px solid #9db4e6;color:var(--blue);box-shadow:0 4px 12px rgb(20 38 84/.14);transform:rotate(var(--arrow-rot,0deg));opacity:0;transition:opacity .2s ease,transform .35s var(--ease);pointer-events:none}
+.buddy.has-arrow .buddy-arrow{opacity:1}
+.buddy-arrow svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.buddy.is-moving .buddy-figure{animation:figureHop .62s var(--ease)}
+.buddy.is-hopping .buddy-figure{animation:figureHop .5s var(--ease)}
+.buddy.is-working .buddy-bubble{border-color:#b7c9ff;box-shadow:0 14px 34px rgb(20 38 84/.16),0 0 0 4px rgb(91 124 255/.12)}
+.buddy.is-working .buddy-tag{color:#3451d1;background:#eaf0ff}
+.buddy.is-working .buddy-tag:after,.buddy.is-working[data-mood="think"] .buddy-tag:after{content:" · 执行中"}
+.buddy[data-mood="alert"] .buddy-bubble{border-color:#efb3aa;background:#fffbfa}
+.buddy[data-mood="alert"] .buddy-bubble:after{background:#fffbfa;border-color:#efb3aa}
+.buddy[data-mood="think"] .buddy-tag:after{content:" · 想一想"}
+
+/* ---------- SVG 角色动作 ---------- */
+.art-svg{display:block;width:100%;height:100%;overflow:visible}
+.buddy .char-root{transform-box:fill-box;transform-origin:50% 100%;animation:charBreathe 3.1s ease-in-out infinite}
+.buddy .eye-open{transform-box:fill-box;transform-origin:center;animation:eyeBlink 5.2s ease-in-out infinite;transition:opacity .14s ease}
+.buddy .whale-eye{animation-delay:.04s}
+.buddy .pupil{transform:translate(calc(var(--look-x,0) * 1px),calc(var(--look-y,0) * 1px));transition:transform .35s var(--ease)}
+.buddy .face,.buddy .art-sparkles,.buddy .art-sweat,.buddy .whale-spout{opacity:0;transition:opacity .16s ease}
+.buddy .claw,.buddy .whale-tail,.buddy .whale-fin,.buddy .whale-spout{transform-box:fill-box}
+.buddy .claw-left{transform-origin:100% 50%}
+.buddy .claw-right{transform-origin:100% 50%}
+.buddy .whale-tail{transform-origin:30% 96%;animation:tailWag 2.6s ease-in-out infinite}
+.buddy .whale-fin{transform-origin:82% 92%}
+.buddy .whale-spout{transform-origin:50% 100%}
+.buddy .spark{transform-box:fill-box;transform-origin:center}
+.buddy[data-mood="wave"] .claw-right{animation:clawWave .58s ease-in-out infinite alternate}
+.buddy[data-mood="wave"] .whale-fin{animation:finWave .58s ease-in-out infinite alternate}
+.buddy[data-mood="wave"] .whale-spout{opacity:1;animation:spoutFloat 1.2s ease-in-out infinite}
+.buddy[data-mood="point"] .char-root{animation:charLean 2.2s ease-in-out infinite}
+.buddy[data-mood="point"] .claw-right{animation:clawPoint 1.05s ease-in-out infinite alternate}
+.buddy[data-mood="point"] .whale-fin{animation:finPoint 1.05s ease-in-out infinite alternate}
+.buddy[data-mood="think"] .char-root{animation:charThink 2.1s ease-in-out infinite}
+.buddy[data-mood="think"] .claw-left{animation:clawThink 2.1s ease-in-out infinite}
+.buddy[data-mood="urge"] .char-root{animation:charUrge .78s var(--ease) infinite}
+.buddy[data-mood="urge"] .claw-right,.buddy[data-mood="urge"] .whale-fin{animation:clawWave .58s ease-in-out infinite alternate}
+.buddy[data-mood="urge"] .whale-spout{opacity:1;animation:spoutFloat 1.1s ease-in-out infinite}
+.buddy[data-mood="happy"] .char-root{animation:charCheer .66s var(--ease) infinite}
+.buddy[data-mood="happy"] .claw-left,.buddy[data-mood="happy"] .claw-right{animation:clawCheer .66s ease-in-out infinite alternate}
+.buddy[data-mood="happy"] .whale-fin{animation:finCheer .66s ease-in-out infinite alternate}
+.buddy[data-mood="happy"] .whale-spout{opacity:1;animation:spoutFloat .8s ease-in-out infinite}
+.buddy[data-mood="happy"] .eye-open{opacity:0;animation:none}
+.buddy[data-mood="happy"] .face-happy{opacity:1}
+.buddy[data-mood="happy"] .art-sparkles{opacity:1}
+.buddy[data-mood="happy"] .spark{animation:sparklePop .7s ease-in-out infinite alternate}
+.buddy[data-mood="alert"] .char-root{animation:charShake .4s ease-in-out 2}
+.buddy[data-mood="alert"] .face-alert{opacity:1}
+.buddy[data-mood="alert"] .art-sweat{opacity:1;animation:sweatDrop .8s ease-in infinite}
+
+/* ---------- 聚光灯与引导高亮 ---------- */
+.spotlight{position:fixed;left:0;top:0;z-index:35;width:0;height:0;border-radius:12px;pointer-events:none;opacity:0;transform:translate3d(-999px,-999px,0);box-shadow:0 0 0 9999px rgb(8 13 24/.24),0 0 0 2px rgb(104 150 255/.95),0 14px 44px rgb(40 91 229/.26);transition:transform .46s var(--ease),width .46s var(--ease),height .46s var(--ease),opacity .22s ease,border-radius .25s ease;will-change:transform,width,height}
+.spotlight.is-on{opacity:1}
+.spotlight.is-tracking{transition:opacity .2s ease}
+.spotlight[data-soft="true"]{box-shadow:0 0 0 2px rgb(104 150 255/.88),0 0 0 7px rgb(104 150 255/.12),0 0 26px rgb(40 91 229/.16)}
+.is-guided{outline:2.5px solid rgb(40 91 229/.95)!important;outline-offset:3px!important;border-radius:8px;animation:guideRing 1.7s ease-in-out infinite}
+.terminal-dock.is-guided{outline-offset:-3px!important;border-radius:8px}
+.input.is-guided{outline-offset:4px!important}
+.finish-panel.is-guided{outline-offset:4px!important;border-radius:12px}
+html.kb-open .spotlight{opacity:0!important}
+
+/* ---------- 终端 Dock、输入锁定与模拟进度 ---------- */
+.terminal-shell{height:clamp(380px,56vh,556px);border-radius:10px;box-shadow:0 12px 30px rgb(16 20 27/.18)}
+@media (min-width:768px){
+  .terminal-app .terminal-content{padding-bottom:118px}
+  html[data-phase="terminal"] .lab{padding-top:22px}
+  html[data-phase="terminal"] .lab>.wrap>h2{font-size:24px;margin-bottom:2px}
+  html[data-phase="terminal"] .lab-lead{display:none}
+  html[data-phase="terminal"] .lab #steps{margin-top:8px}
+  html[data-phase="terminal"] .lab .desk{margin-top:12px}
+  html[data-phase="terminal"] .terminal-shell{height:clamp(340px,46vh,430px)}
+  html[data-phase="terminal"] .app-top{height:42px}
+  html[data-phase="terminal"] .app-body{padding:18px 20px 14px}
+  html[data-phase="terminal"] .terminal-app>.app-heading{font-size:21px;margin-bottom:4px}
+  html[data-phase="terminal"] .terminal-app>p{font-size:13px;margin-bottom:12px}
+  html[data-phase="terminal"] .bottom-note{padding-top:10px;font-size:11px}
+}
+.terminal-content{flex:1 1 auto;height:auto;min-height:0;padding:14px 16px;overflow:auto;scrollbar-color:#3b4a5c transparent;overscroll-behavior:contain}
+.terminal-dock{flex:none;min-width:0;border-top:1px solid var(--term-line);background:#0d131b;padding:8px 12px 10px}
+.t-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;padding:2px 0;min-width:0}
+.t-prompt{font-size:12.5px}
+.t-input{font-size:13px;min-height:30px;flex:1 1 140px;padding:3px 0}
+.t-input:disabled{opacity:.5;cursor:not-allowed}
+.t-enter{min-height:34px}
+.t-enter:disabled{opacity:.45;cursor:not-allowed}
+.terminal-lock{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:3px 8px;border:1px solid #4b3d22;border-radius:99px;background:#2a2316;color:#ffe0a3;font:600 11px/1.2 var(--sans);white-space:nowrap}
+.terminal-lock:before{content:"";width:6px;height:6px;border-radius:50%;background:#ffc857;animation:lockBlink 1s ease-in-out infinite}
+.t-form.is-busy .t-prompt{opacity:.72}
+.t-form.is-typing .t-input{text-shadow:0 0 12px rgb(108 196 255/.35)}
+.t-line.t-live-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-height:1.62em;color:#cfe0f7}
+.t-spin{display:inline-block;width:1.2ch;text-align:center;color:#7fe0b3;font-weight:700}
+.t-live-label{color:#e1ebf7}
+.t-bar{color:#6fb7ff;letter-spacing:-.5px;white-space:nowrap}
+.t-pct{display:inline-block;min-width:4.5ch;color:#fff;font-weight:600}
+.t-cursor{display:inline-block;width:7px;height:1.05em;border-radius:1px;background:#cfe3ff;vertical-align:-2px;animation:cursorBlink 1s steps(1) infinite}
+.t-live-line.done .t-spin{color:#8fe3ab}
+.t-live-line.done .t-bar{color:#62cf97}
+.t-live-line.done .t-cursor{display:none}
+.terminal-live{white-space:nowrap}
+
+/* ---------- 过渡与完成反馈 ---------- */
+.app-body{animation:surfaceIn .38s var(--ease) both}
+#steps li{transition:color .25s ease}
+#steps b{transition:background .25s ease,border-color .25s ease,color .25s ease,transform .25s var(--ease)}
+#steps li.active b{animation:stepPulse 1.6s ease-in-out infinite}
+#steps li.done b{animation:stepPop .42s var(--ease)}
+#hint.hint-in{animation:hintIn .25s var(--ease)}
+.finish-panel{border-color:#bfe3cf;background:linear-gradient(135deg,#f1fbf5,#f6fbff);animation:finishIn .46s var(--ease) both}
+.finish-title{font-size:17px}
+.confetti-layer{position:fixed;left:0;top:0;z-index:95;pointer-events:none;width:0;height:0}
+.confetti-layer i{position:absolute;left:0;top:0;width:8px;height:11px;border-radius:2px;opacity:0;animation:confettiPop .95s var(--ease) var(--delay,0ms) forwards}
+.hero-actions{flex-direction:row;align-items:center;gap:16px;margin-top:14px}
+.hero-meta{margin-left:auto;text-align:right}
+.hero-demo{margin-top:30px}
+@media (min-width:1200px){
+  .app-body .form{max-width:calc(100% - 380px)}
+  .app-body .server-card{max-width:calc(100% - 380px)}
+  .app-body>.actions{max-width:calc(100% - 380px)}
+}
+
+/* ---------- 动画关键帧 ---------- */
+@keyframes bubblePop{0%{transform:scale(.94);opacity:.55}100%{transform:scale(1);opacity:1}}
+@keyframes badgePop{0%{transform:translateY(4px) scale(.86);opacity:0}100%{transform:none;opacity:1}}
+@keyframes figureHop{0%{transform:translateY(0) scale(1)}32%{transform:translateY(-22px) scale(1.03,.97) rotate(-2deg)}62%{transform:translateY(2px) scale(.98,1.03)}100%{transform:none}}
+@keyframes charBreathe{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-1.6px) scale(1.014,.984)}}
+@keyframes eyeBlink{0%,45%,51%,100%{transform:scaleY(1)}47.5%,48.5%{transform:scaleY(.1)}}
+@keyframes charLean{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(2deg) translateY(-1px)}}
+@keyframes charThink{0%,100%{transform:rotate(-2.5deg) translateY(0)}50%{transform:rotate(-4deg) translateY(-1.5px)}}
+@keyframes charUrge{0%,100%{transform:translateY(0) scale(1)}42%{transform:translateY(-6px) scale(1.02,.97)}70%{transform:translateY(1px) scale(.985,1.02)}}
+@keyframes charCheer{0%,100%{transform:translateY(0) scale(1)}34%{transform:translateY(-11px) rotate(-3deg) scale(1.03,.97)}62%{transform:translateY(1px) rotate(1deg) scale(1.04,.94)}}
+@keyframes charShake{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-4px) rotate(-2deg)}40%{transform:translateX(4px) rotate(2deg)}60%{transform:translateX(-3px) rotate(-1.5deg)}80%{transform:translateX(2px) rotate(1deg)}}
+@keyframes clawWave{from{transform:rotate(-6deg) translateY(0)}to{transform:rotate(16deg) translateY(-3px)}}
+@keyframes clawPoint{from{transform:rotate(-6deg) scale(1)}to{transform:rotate(-18deg) scale(1.06) translate(-1px,-3px)}}
+@keyframes clawThink{0%,100%{transform:rotate(8deg)}50%{transform:rotate(22deg) translate(2px,-3px)}}
+@keyframes clawCheer{from{transform:rotate(-8deg) translateY(0)}to{transform:rotate(-24deg) translateY(-4px)}}
+@keyframes finWave{from{transform:rotate(-8deg)}to{transform:rotate(18deg) translateY(-2px)}}
+@keyframes finPoint{from{transform:rotate(-4deg)}to{transform:rotate(-22deg) translate(3px,-3px)}}
+@keyframes finCheer{from{transform:rotate(-10deg)}to{transform:rotate(20deg) translateY(-3px)}}
+@keyframes tailWag{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(6deg)}}
+@keyframes spoutFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.04)}}
+@keyframes sparklePop{from{transform:scale(.7) rotate(-8deg);opacity:.55}to{transform:scale(1.15) rotate(8deg);opacity:1}}
+@keyframes sweatDrop{0%{transform:translateY(-2px);opacity:.4}55%{transform:translateY(3px);opacity:1}100%{transform:translateY(7px);opacity:0}}
+@keyframes guideRing{0%,100%{outline-color:rgb(40 91 229/.95)}50%{outline-color:rgb(73 130 255/.42)}}
+@keyframes hintIn{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes surfaceIn{from{opacity:0;transform:translateY(8px) scale(.995)}to{opacity:1;transform:none}}
+@keyframes stepPulse{0%,100%{box-shadow:0 0 0 0 rgb(40 91 229/.28)}50%{box-shadow:0 0 0 5px rgb(40 91 229/.06)}}
+@keyframes stepPop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes finishIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes confettiPop{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.7)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(1)}}
+@keyframes lockBlink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes cursorBlink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes dockUp{from{transform:translateY(18px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes fadeIn{from{opacity:.35}to{opacity:1}}
+
+
+/* ---------- 平板 / 窄桌面 ---------- */
+@media (max-width:1023px){
+  .desk{grid-template-columns:1fr}
+  .guide{position:relative;top:auto;max-height:none;align-self:stretch;height:auto;padding:0;overflow:visible;background:#fff;border-radius:12px}
+  .guide-head{min-height:52px;padding:4px 6px 4px 12px;border-bottom:0;border-radius:12px;background:#fff}
+  .guide-tools{display:flex}
+  .guide-mini{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--blue-dark);font:650 12px var(--sans);white-space:nowrap}
+  .guide-mini:hover{background:#f1f5fd}
+  .guide-toggle{background:#eef3ff;border:1px solid #d2dffb}
+  .guide-reset{color:#5f6b7e}
+  .guide-panel{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:62;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 22px 50px rgb(20 38 84/.2);max-height:min(62vh,480px);overflow:auto}
+  .guide.is-open{z-index:62}
+  .guide.is-open .guide-panel{display:flex}
+  .buddy-switch button{min-width:44px;height:44px}
+  .key-hint{display:none}
+}
+
+/* ---------- 手机端：固定向导 + 终端专注模式 ---------- */
+@media (max-width:767px){
+  .hero{height:auto;min-height:100svh;overflow-x:clip;padding:calc(var(--nav) + 18px) 0 132px}
+  .hero>.wrap{height:auto;min-height:calc(100svh - var(--nav) - 150px);align-items:center;justify-content:center}
+  .hero-actions{flex-direction:column;align-items:flex-start;gap:8px}
+  .hero-meta{display:block;margin-left:0;text-align:left;font-size:12px}
+  .hero-demo{display:flex;min-height:0;height:auto;margin-top:14px;max-height:none;overflow:hidden}
+  .hero-demo__bar{height:32px}
+  .hero-demo__body{padding:10px 11px;font-size:10.5px;line-height:1.5}
+  .lab{padding:20px 0 150px}
+  .lab .desk{margin-top:10px;gap:10px}
+  #guide-title{font-size:13px}
+  .guide #hint{min-height:0}
+  .guide .fill-btn{min-height:44px}
+
+  /* 手机端角色悬浮在视口内，紧贴终端输入区上方或页面底部安全区上方 */
+  .buddy[data-mode="mobile"]{left:10px;right:10px;top:auto;bottom:var(--buddy-bottom,12px);width:auto;max-width:none;transform:none!important;gap:6px;align-items:flex-end;transition:opacity .24s ease,bottom .24s var(--ease)}
+  .buddy[data-mode="mobile"].is-tracking{transition:opacity .24s ease,bottom .24s var(--ease)}
+  .buddy[data-mode="mobile"] .buddy-bubble{flex:1 1 auto;min-width:0;max-width:none;padding:8px 11px 9px;border-radius:14px;box-shadow:0 12px 30px rgb(20 38 84/.18)}
+  .buddy[data-mode="mobile"] .buddy-figure{width:76px;height:76px}
+  .buddy[data-mode="mobile"] .buddy-arrow{left:16px;top:-14px;width:28px;height:28px}
+  .buddy[data-mode="mobile"] .buddy-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:7px;padding:0 16px;border:1px solid var(--blue);border-radius:9px;background:var(--blue);color:#fff;font:700 13px var(--sans);box-shadow:0 6px 14px rgb(40 91 229/.22)}
+  .buddy[data-mode="mobile"] .buddy-action:active{transform:translateY(1px) scale(.985)}
+  .buddy[data-mode="mobile"] .buddy-action:disabled{opacity:.55}
+  .buddy[data-mode="mobile"] #buddy-speech{font-size:12.5px;line-height:1.42}
+
+  html.kb-open .nav{display:none}
+  html.kb-open .lab{padding-top:12px}
+
+  /* 进入终端后，手机端变成固定在可视区域内的训练台：输出在上，输入与向导在下 */
+  html[data-phase="terminal"]{overflow:hidden}
+  html[data-phase="terminal"] body{overflow:hidden}
+  html[data-phase="terminal"] .lab{position:fixed;left:0;right:0;top:var(--vv-top,0px);height:var(--vvh,100svh);z-index:40;display:flex;flex-direction:column;margin:0;padding:calc(var(--nav) + 6px) 0 calc(var(--coach-space,196px) + 8px);overflow:hidden;background:var(--bg);animation:fadeIn .3s ease both}
+  html[data-phase="terminal"] .lab>.wrap{display:flex;flex-direction:column;flex:1;width:calc(100% - 20px);height:100%;min-height:0}
+  html[data-phase="terminal"] .lab>.wrap>h2,
+  html[data-phase="terminal"] .lab-lead{display:none}
+  html[data-phase="terminal"] .lab #steps{flex:none;margin:0 0 6px}
+  html[data-phase="terminal"] .lab .desk{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px;margin-top:0}
+  html[data-phase="terminal"] .lab .foot{display:none}
+  html[data-phase="terminal"] .guide{flex:none;background:transparent;border:0;border-radius:0;box-shadow:none}
+  html[data-phase="terminal"] .guide-head{min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 4px 14px rgb(30 48 90/.05);padding:0 4px 0 10px}
+  html[data-phase="terminal"] .guide-head .guide-kicker{display:none}
+  html[data-phase="terminal"] #guide-title{font-size:12px}
+  html[data-phase="terminal"] .app-frame{flex:1;min-height:0;border-radius:12px}
+  html[data-phase="terminal"] .app-top{height:34px;flex:none;padding:0 12px;background:#f8fafd}
+  html[data-phase="terminal"] .app-title{font-size:12px}
+  html[data-phase="terminal"] .app-body{flex:1;min-height:0;padding:8px 8px 8px;overflow:hidden;animation:fadeIn .26s ease both}
+  html[data-phase="terminal"] .terminal-app>.step-pill,
+  html[data-phase="terminal"] .terminal-app>.app-heading,
+  html[data-phase="terminal"] .terminal-app>p{display:none}
+  html[data-phase="terminal"] .terminal-shell{display:flex;flex-direction:column;flex:1;height:auto;min-height:0;border-radius:10px;box-shadow:none}
+  html[data-phase="terminal"] .terminal-bar{flex:none;height:36px;padding:0 10px;font-size:11px}
+  html[data-phase="terminal"] .terminal-content{flex:1;height:auto;min-height:96px;padding:11px 11px 12px;overscroll-behavior:contain}
+  html[data-phase="terminal"] .t-lines{font-size:12px}
+  html[data-phase="terminal"] .t-line.t-live-line{font-size:12px}
+  html[data-phase="terminal"] .bottom-note{display:none}
+  html[data-phase="terminal"] .finish-panel{flex:none;margin-top:8px;padding:10px 11px;gap:8px;border-radius:10px}
+  html[data-phase="terminal"] .finish-title{font-size:15px}
+  html[data-phase="terminal"] .finish-copy p{font-size:12px;line-height:1.5}
+  html[data-phase="terminal"] .finish-actions .action{min-height:44px}
+  html[data-phase="terminal"] .terminal-dock{position:fixed;left:0;right:0;bottom:var(--kb-gap,0px);z-index:76;border:1px solid #2f3b4b;border-bottom:0;border-radius:14px 14px 0 0;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#0d131b;box-shadow:0 -14px 36px rgb(8 12 20/.3);animation:dockUp .34s var(--ease) both}
+  html[data-phase="terminal"] .terminal-dock .t-form{gap:4px 6px;padding:0}
+  html[data-phase="terminal"] .terminal-dock .t-prompt{font-size:12px;line-height:1.4}
+  html[data-phase="terminal"] .terminal-dock .t-input{min-height:44px;font-size:16px;line-height:1.3;padding:4px 0}
+  html[data-phase="terminal"] .terminal-dock .t-enter{min-height:44px;padding:0 14px}
+  html[data-phase="terminal"] .terminal-lock{font-size:10px;padding:2px 7px}
+
+  html.kb-open[data-phase="terminal"] .lab{padding-top:8px}
+  html.kb-open[data-phase="terminal"] #steps,
+  html.kb-open[data-phase="terminal"] .desk>.guide,
+  html.kb-open[data-phase="terminal"] .app-top,
+  html.kb-open[data-phase="terminal"] .terminal-bar{display:none}
+  html.kb-open[data-phase="terminal"] .app-body{padding:6px 6px 4px}
+  html.kb-open[data-phase="terminal"] .lab .desk{gap:0;margin-top:0}
+  html.kb-open[data-phase="terminal"] .finish-panel{display:none}
+  html.kb-open[data-phase="terminal"] .terminal-dock{padding-bottom:8px}
+  html.kb-open .buddy-code,
+  html.kb-open .buddy-action,
+  html.kb-open .buddy-meta{display:none!important}
+  html.kb-open .buddy[data-mode="mobile"] .buddy-figure{width:58px;height:58px}
+  html.kb-open .buddy[data-mode="mobile"] .buddy-bubble{padding:7px 9px 8px}
+}
+
+@media (max-width:380px){
+  .buddy[data-mode="mobile"] .buddy-figure{width:66px;height:66px}
+  .buddy[data-mode="mobile"] #buddy-speech{font-size:12px}
+  .buddy[data-mode="mobile"] .buddy-action{min-height:44px;padding:0 12px;font-size:12px}
+  .guide-mini{padding:0 8px;font-size:11.5px}
+  .buddy[data-mode="mobile"] .buddy-bubble{padding:7px 9px 8px}
+  html[data-phase="terminal"] .terminal-dock .t-form{gap:4px}
+  html[data-phase="terminal"] .terminal-dock .t-prompt{font-size:11px}
+  html[data-phase="terminal"] .terminal-dock .t-input{flex-basis:90px;min-width:70px}
+  html[data-phase="terminal"] .terminal-dock .t-enter{padding:0 10px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .buddy,.buddy *,.spotlight,.app-body,.terminal-dock,.finish-panel,.guide-panel,#hint,#steps b,.confetti-layer i{animation:none!important;transition:none!important}
+  .buddy .char-root,.buddy .eye-open{animation:none!important}
+  .buddy-bubble.is-pop,.buddy-badge.is-pop,.buddy .art-sparkles .spark{animation:none!important}
+  .confetti-layer{display:none}
+  .is-guided{animation:none!important;outline-color:rgb(40 91 229/.95)!important}
+}

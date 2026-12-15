@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-labelledby="title desc">
+  <title id="title">小鲸向导</title>
+  <desc id="desc">SSH 新手训练场里蓝色卷尾的小鲸鱼向导</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0F5FF"/><stop offset="1" stop-color="#DCE8FF"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5480FF"/><stop offset=".55" stop-color="#4274F0"/><stop offset="1" stop-color="#3865E4"/></linearGradient>
+    <linearGradient id="tail" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A84FF"/><stop offset="1" stop-color="#3E6BE8"/></linearGradient>
+  </defs>
+  <rect width="160" height="160" rx="44" fill="url(#bg)"/>
+  <ellipse cx="80" cy="143" rx="49" ry="7" fill="#13213f" opacity=".12"/>
+  <g transform="translate(17 34) scale(1.15)">
+    <path d="M82 88 C79 78 77 68 78 60 C78 53 77 45 80 36 C81 32 83 29 86 26 C88 31 89 36 89 41 C93 38 98 35 103 33 C106 32 109 31 111 32 C110 38 106 43 101 47 C96 51 92 56 91 63 C90 70 90 80 92 88 Z" fill="url(#tail)"/>
+    <path d="M12 62 C12 50 22 39 34 33 C44 28 55 25 64 27 C72 29 77 40 82 51 C86 60 90 70 89 80 C88 90 78 97 61 97 C45 97 30 94 21 86 C14 80 12 72 12 62 Z" fill="url(#body)"/>
+    <path d="M18 52 C23 50 31 52 39 57 C48 62 55 72 61 81 C64 85 67 88 71 90 C63 93 50 93 40 91 C29 88 21 81 18 72 C16 65 16 57 18 52 Z" fill="#fff"/>
+    <path d="M43 84 C47 80 52 78 57 79 C55 83 56 87 62 90 C54 91 47 89 43 84 Z" fill="#3F6DE8"/>
+    <path d="M67 53 C72 55 77 60 80 67 C75 66 70 62 67 57 Z" fill="#fff"/>
+  </g>
+</svg>

@@ -55,6 +55,16 @@
   let terminalTouched = false;
   let remoteCtx = null;
   let draft = null;
+  let busy = false;
+  let runToken = 0;
+  let typing = null;
+  let typingToken = 0;
+  let createFormRefs = null;
+  let readyRefs = null;
+  let lastSuccessReact = 0;
+  let currentFill = null;
+  let guideArea = 'hero';
+  let areaRaf = 0;
 
   const work = $('#work');
   const hint = $('#hint');
@@ -65,7 +75,46 @@
   const readerHeading = $('#heading');
   const article = $('#article');
 
+  const SPIN = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+  const FIELD_GUIDES = {
+    alias: '先给服务器起个名字，比如「我的练习机」。',
+    host: '填主机地址，文档专用地址是 203.0.113.10。',
+    port: 'SSH 端口默认 22，一般不用改。',
+    user: '登录用户名默认 root，也可以改成你的练习用户。',
+    password: '设一个虚构的练习密码，别用真实密码。',
+  };
+
+  const guide = () => window.SSHGuide || null;
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const alive = (token) => token === runToken && !!terminalEls;
   const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+  function setPhase(next) {
+    phase = next;
+    root.dataset.phase = next;
+  }
+
+  function plainText(html) {
+    const box = document.createElement('div');
+    box.innerHTML = html;
+    return box.textContent.replace(/\s+/g, ' ').trim();
+  }
+
+  function deriveSpeech(html) {
+    const plain = plainText(html);
+    if (!plain) return '';
+    const parts = plain.match(/[^。！？!?]+[。！？!?]?/g) || [plain];
+    let speech = '';
+    for (const part of parts) {
+      if (!speech) { speech = part; continue; }
+      if (speech.length >= 10 || speech.length + part.length > 44) break;
+      speech += part;
+    }
+    speech = speech.trim();
+    if (speech.length > 46) speech = `${speech.slice(0, 45)}…`;
+    else if (speech.length < plain.length && !/[。！？!?…]$/.test(speech)) speech = `${speech.replace(/[：:；;]\s*$/, '')}…`;
+    return speech;
+  }
 
   function icon(path) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -90,16 +139,70 @@
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   }
 
-  function setHint(html, fill) {
+  function stopTyping() {
+    if (typing) {
+      clearInterval(typing.timer);
+      typing = null;
+    }
+    typingToken += 1;
+    if (terminalEls) terminalEls.form.classList.remove('is-typing');
+  }
+
+  function fillTerminal(value) {
+    if (!terminalEls || !cur || busy) return;
+    stopTyping();
+    const input = terminalEls.input;
+    const form = terminalEls.form;
+    terminalTouched = true;
+    input.focus({ preventScroll: true });
+    if (reduced || !value) {
+      input.value = value;
+      return;
+    }
+    const token = ++typingToken;
+    input.value = '';
+    form.classList.add('is-typing');
+    let index = 0;
+    const delay = value.length > 36 ? 15 : 26;
+    const timer = setInterval(() => {
+      if (token !== typingToken || !terminalEls || !cur || busy) {
+        clearInterval(timer);
+        return;
+      }
+      index += 1;
+      input.value = value.slice(0, index);
+      if (index >= value.length) {
+        clearInterval(timer);
+        if (typing && typing.timer === timer) {
+          typing = null;
+          form.classList.remove('is-typing');
+        }
+      }
+    }, delay);
+    typing = { value, timer };
+  }
+
+  function setHint(html, fill, say) {
     hint.innerHTML = html;
+    hint.classList.remove('hint-in');
+    void hint.offsetWidth;
+    hint.classList.add('hint-in');
+    currentFill = fill || null;
     if (fill) {
-      const fillButton = button('帮我输入到终端', 'fill-btn', () => {
-        if (!terminalEls || !cur) return;
-        terminalEls.input.value = fill;
-        terminalEls.input.focus({ preventScroll: true });
-        terminalTouched = true;
-      });
+      const fillButton = button('帮我输入到终端', 'fill-btn', () => fillTerminal(fill));
       hint.append(fillButton);
+    }
+    const g = guide();
+    if (g) {
+      const speech = say || deriveSpeech(html);
+      const plain = plainText(html);
+      const secret = (server && fill === server.password) || /口令/.test(plain);
+      const code = fill && !secret && fill.length <= 26 ? fill : '';
+      g.say(speech, {
+        code,
+        onFill: fill ? () => fillTerminal(fill) : null,
+        fillLabel: secret ? '填入练习密码' : fill && fill.length <= 3 ? `输入 ${fill}` : '帮我输入',
+      });
     }
   }
 
@@ -123,6 +226,7 @@
 
   function updateProgress(current) {
     const labels = ['创建服务器', '终端连接', '密钥登录'];
+    const titles = ['创建虚拟服务器', '安装 ssht 并连接', '生成密钥并配置免密登录', '训练场通关'];
     steps.replaceChildren();
     labels.forEach((label, index) => {
       const number = index + 1;
@@ -138,6 +242,11 @@
       }
       steps.append(li);
     });
+    const title = $('#guide-title');
+    if (title) {
+      const index = Math.min(Math.max(current, 1), 4) - 1;
+      title.textContent = current >= 4 ? '全部完成 · 训练场通关' : `第 ${current} 步 · ${titles[index]}`;
+    }
   }
 
   function clearWork() {
@@ -180,8 +289,10 @@
   /* ---------- 虚拟服务器创建 ---------- */
 
   function renderCreate() {
-    phase = 'create';
+    setPhase('create');
+    root.classList.remove('is-finished');
     updateProgress(1);
+    readyRefs = null;
     const body = appShell('创建虚拟服务器', '先像在云厂商控制台里一样，创建一台只存在于浏览器里的虚拟主机。信息不会发往网络。');
     const pill = document.createElement('span');
     pill.className = 'step-pill';
@@ -191,6 +302,7 @@
     const form = document.createElement('form');
     form.className = 'form';
     form.autocomplete = 'off';
+    form.noValidate = true;
     const fields = [
       ['服务器别名', 'alias', '例如：我的练习机', 'text'],
       ['主机地址', 'host', '例如：203.0.113.10', 'text'],
@@ -198,6 +310,7 @@
       ['登录用户名', 'user', 'root', 'text'],
       ['登录密码', 'password', '只使用虚构密码', 'password'],
     ];
+    const inputs = [];
     fields.forEach(([labelText, name, placeholder, type], index) => {
       const field = document.createElement('div');
       field.className = `field${index === 4 ? ' full' : ''}`;
@@ -221,6 +334,7 @@
       input.autocomplete = type === 'password' ? 'new-password' : 'off';
       field.append(label, input);
       form.append(field);
+      inputs.push(input);
     });
     const note = document.createElement('p');
     note.className = 'field-note';
@@ -232,29 +346,76 @@
     createButton.type = 'submit';
     actions.append(createButton);
     form.append(actions);
+    createFormRefs = { form, inputs, submit: createButton, valid: false };
+
+    form.addEventListener('focusin', (event) => {
+      if (phase !== 'create') return;
+      if (event.target.classList.contains('input')) guideField(event.target);
+      else if (event.target === createButton) guideSubmitButton();
+    });
+    form.addEventListener('input', () => {
+      if (phase !== 'create' || !createFormRefs) return;
+      const valid = isCreateFormValid();
+      if (valid !== createFormRefs.valid) {
+        createFormRefs.valid = valid;
+        if (valid) guideSubmitButton();
+        else if (document.activeElement && document.activeElement.classList.contains('input')) guideField(document.activeElement);
+      }
+    });
     form.addEventListener('submit', (event) => {
       event.preventDefault();
+      if (phase !== 'create' || !createFormRefs) return;
       const data = new FormData(form);
       const port = Number(data.get('port'));
       const values = Object.fromEntries(data.entries());
       if (!values.alias.trim() || !values.host.trim() || !values.user.trim() || !values.password || !Number.isInteger(port) || port < 1 || port > 65535) {
-        setHint('<p>还有一项资料需要补充。</p><p>别名、地址、用户、密码不能为空，端口要在 1 到 65535 之间。</p>');
-        form.querySelector(':invalid')?.focus();
+        setHint('<p>还有一项资料需要补充。</p><p>别名、地址、用户、密码不能为空，端口要在 1 到 65535 之间。</p>', null, '还有一项要补充，看看高亮的位置。');
+        guide()?.react('error');
+        const invalid = inputs.find((input) => !input.value.trim()) || (port < 1 || port > 65535 ? inputs[2] : null);
+        invalid?.focus({ preventScroll: true });
+        if (invalid) guideField(invalid);
         return;
       }
       server = { alias: values.alias.trim(), host: values.host.trim(), port, user: values.user.trim(), password: values.password };
+      guide()?.react('success');
       renderCreated();
     });
     body.append(form);
     setBottomNote(body, '当前设备：' + platforms[selectedPlatform].short);
-    setHint('<p>先填写一台<strong>虚拟服务器</strong>。它就像云厂商发给你的连接资料，但只存在于这次页面练习。</p>');
+    setHint('<p>先填写一台<strong>虚拟服务器</strong>。它就像云厂商发给你的连接资料，但只存在于这次页面练习。</p>', null, '先给虚拟服务器起个名字吧！');
     setFacts([['客户端', platforms[selectedPlatform].short], ['状态', '等待创建'], ['数据', '不保存']]);
     setTip(platforms[selectedPlatform].tip);
   }
 
+  function isCreateFormValid() {
+    if (!createFormRefs) return false;
+    const data = new FormData(createFormRefs.form);
+    const port = Number(data.get('port'));
+    return !!(String(data.get('alias') || '').trim() && String(data.get('host') || '').trim() && String(data.get('user') || '').trim() && data.get('password') && Number.isInteger(port) && port >= 1 && port <= 65535);
+  }
+
+  function guideField(input, opts = {}) {
+    const g = guide();
+    if (!g || !input) return;
+    const speech = FIELD_GUIDES[input.name] || '把这一项填好。';
+    g.focus(input, { say: speech, mood: 'point', soft: opts.soft ?? true, scroll: opts.scroll, placement: 'lane' });
+  }
+
+  function guideSubmitButton() {
+    const g = guide();
+    if (!g || !createFormRefs) return;
+    g.focus(createFormRefs.submit, {
+      say: '资料齐了！点「创建虚拟服务器」。',
+      mood: 'urge',
+      soft: true,
+      placement: 'lane',
+    });
+  }
+
   function renderCreated() {
-    phase = 'ready';
+    setPhase('ready');
     updateProgress(1);
+    createFormRefs = null;
     const body = appShell('服务器已创建', '这台虚拟主机已经准备好了。接下来打开终端，从安装 ssh-tool 开始，像在真实电脑上一样亲手敲命令。');
     const pill = document.createElement('span');
     pill.className = 'step-pill';
@@ -274,18 +435,34 @@
     });
     const actions = document.createElement('div');
     actions.className = 'actions';
-    actions.append(button('进入终端，开始安装', 'action primary', beginTerminal));
-    actions.append(button('重新填写', 'action secondary', renderCreate));
+    const enterButton = button('进入终端，开始安装', 'action primary', beginTerminal);
+    const refillButton = button('重新填写', 'action secondary', () => {
+      renderCreate();
+      guideArea = 'lab';
+      focusCurrentLab();
+    });
+    actions.append(enterButton, refillButton);
     body.append(card, actions);
+    readyRefs = { enter: enterButton, refill: refillButton };
     setBottomNote(body, '虚拟服务器是假的，终端里的操作流程是照着真实 ssh-tool 设计的');
-    setHint('<p>服务器资料就绪。点击<strong>进入终端，开始安装</strong>，在终端里输入安装命令并回车。</p>');
+    setHint('<p>服务器资料就绪。点击<strong>进入终端，开始安装</strong>，在终端里输入安装命令并回车。</p>', null, '服务器就绪！点按钮进终端，亲手敲命令。');
     setFacts([['目标', `${server.user}@${server.host}:${server.port}`], ['密码', server.password], ['客户端', platforms[selectedPlatform].label]]);
     setTip('SSH 连接通常由“用户名 + 主机地址 + 端口 + 认证方式”组成。');
+    requestAnimationFrame(() => {
+      const g = guide();
+      if (g && phase === 'ready' && enterButton.isConnected) {
+        g.focus(enterButton, { say: '服务器就绪！点这里进终端，亲手敲命令。', mood: 'urge', soft: true, placement: 'lane' });
+      }
+    });
   }
 
   /* ---------- 模拟终端基础 ---------- */
 
   function resetMachine() {
+    runToken += 1;
+    stopTyping();
+    setBusy(false);
+    root.classList.remove('is-finished');
     installed = false;
     sourced = false;
     termuxUpdated = false;
@@ -304,24 +481,165 @@
     terminalTouched = false;
     remoteCtx = null;
     draft = null;
+    currentFill = null;
   }
 
-  function appendLineEl(row) {
+  function appendLineEl(row, beforeEl = null) {
     if (!terminalEls) return;
     const line = document.createElement('div');
     line.className = `t-line${row.kind ? ' ' + row.kind : ''}`;
     line.textContent = row.text;
-    terminalEls.lines.append(line);
+    if (beforeEl && beforeEl.parentNode === terminalEls.lines) terminalEls.lines.insertBefore(line, beforeEl);
+    else terminalEls.lines.append(line);
   }
 
-  function out(text, kind = '') {
+  function out(text, kind = '', beforeEl = null) {
     const rows = Array.isArray(text) ? text : String(text).split('\n');
     rows.forEach((lineText) => {
       const row = { text: lineText, kind };
       transcript.push(row);
-      appendLineEl(row);
+      appendLineEl(row, beforeEl);
     });
+    if (phase === 'terminal' && kind === 'err') guide()?.react('error');
+    if (phase === 'terminal' && kind === 'ok') {
+      const now = Date.now();
+      if (now - lastSuccessReact > 700) {
+        lastSuccessReact = now;
+        guide()?.react('success');
+      }
+    }
     scrollBottom();
+  }
+
+  function setBusy(flag) {
+    busy = !!flag;
+    root.dataset.busy = String(busy);
+    if (terminalEls) {
+      const { form, input, submit, lock, live, shell } = terminalEls;
+      input.disabled = busy;
+      if (submit) submit.disabled = busy;
+      form.classList.toggle('is-busy', busy);
+      shell.setAttribute('aria-busy', String(busy));
+      if (lock) lock.hidden = !busy;
+      if (live) live.hidden = busy;
+    }
+    guide()?.setBusy(busy);
+  }
+
+  async function pause(ms, token) {
+    await sleep(reduced ? Math.min(ms, 140) : ms);
+    return alive(token);
+  }
+
+  async function simulatedTask(cfg) {
+    const token = runToken;
+    setBusy(true);
+    if (cfg.pauseMs && !(await pause(cfg.pauseMs, token))) return false;
+    const ok = await simulateProgress({
+      token,
+      duration: cfg.duration,
+      label: cfg.label,
+      doneLabel: cfg.doneLabel,
+      logs: cfg.logs,
+    });
+    return ok && alive(token);
+  }
+
+  async function simulateSpinner(opts) {
+    const token = opts.token;
+    if (!terminalEls) return false;
+    const duration = Math.max(180, reduced ? Math.round(opts.duration * 0.3) : opts.duration);
+    const line = document.createElement('div');
+    line.className = 't-line t-live-line';
+    const spin = document.createElement('span');
+    spin.className = 't-spin';
+    spin.textContent = SPIN[0];
+    const text = document.createElement('span');
+    text.className = 't-live-label';
+    text.textContent = opts.label || '处理中';
+    line.append(spin, text);
+    terminalEls.lines.append(line);
+    scrollBottom();
+    const start = performance.now();
+    let frame = 0;
+    return new Promise((resolve) => {
+      const timer = setInterval(() => {
+        if (!alive(token) || !terminalEls) {
+          clearInterval(timer);
+          resolve(false);
+          return;
+        }
+        frame += 1;
+        spin.textContent = SPIN[frame % SPIN.length];
+        if (performance.now() - start >= duration) {
+          clearInterval(timer);
+          line.remove();
+          resolve(true);
+        }
+      }, 70);
+    });
+  }
+
+  async function simulateProgress(opts) {
+    const token = opts.token;
+    if (!terminalEls) return false;
+    const duration = Math.max(260, reduced ? Math.round(opts.duration * 0.34) : opts.duration);
+    const logs = (opts.logs || []).slice().sort((a, b) => a.at - b.at);
+    const line = document.createElement('div');
+    line.className = 't-line t-live-line';
+    const spin = document.createElement('span');
+    spin.className = 't-spin';
+    spin.textContent = SPIN[0];
+    const text = document.createElement('span');
+    text.className = 't-live-label';
+    text.textContent = opts.label || '处理中';
+    const bar = document.createElement('span');
+    bar.className = 't-bar';
+    bar.textContent = '░'.repeat(16);
+    const pct = document.createElement('span');
+    pct.className = 't-pct';
+    pct.textContent = '0%';
+    const cursor = document.createElement('span');
+    cursor.className = 't-cursor';
+    cursor.setAttribute('aria-hidden', 'true');
+    line.append(spin, text, bar, pct, cursor);
+    terminalEls.lines.append(line);
+    scrollBottom();
+    const start = performance.now();
+    let frame = 0;
+    let percent = 0;
+    return new Promise((resolve) => {
+      const timer = setInterval(() => {
+        if (!alive(token) || !terminalEls) {
+          clearInterval(timer);
+          resolve(false);
+          return;
+        }
+        const raw = Math.min(1, (performance.now() - start) / duration);
+        const eased = raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) ** 2) / 2;
+        percent = Math.max(percent, Math.min(100, Math.round(eased * 100)));
+        frame += 1;
+        spin.textContent = SPIN[frame % SPIN.length];
+        const filled = Math.round((percent / 100) * 16);
+        bar.textContent = '█'.repeat(filled) + '░'.repeat(16 - filled);
+        pct.textContent = `${percent}%`;
+        while (logs.length && raw >= logs[0].at) {
+          const item = logs.shift();
+          if (item.label) text.textContent = item.label;
+          if (item.text) out(item.text, 'dim', line);
+        }
+        if (raw >= 1) {
+          clearInterval(timer);
+          line.classList.add('done');
+          spin.textContent = '✓';
+          text.textContent = opts.doneLabel || '完成';
+          bar.textContent = '█'.repeat(16);
+          pct.textContent = '100%';
+          scrollBottom();
+          resolve(true);
+        }
+      }, reduced ? 45 : 70);
+    });
   }
 
   function clearScreen() {
@@ -334,13 +652,16 @@
   }
 
   function ask(config) {
+    stopTyping();
+    setBusy(false);
     cur = config;
     historyIndex = history.length;
     if (!terminalEls) return;
-    const { form, input, prompt } = terminalEls;
+    const { form, input, prompt, dock } = terminalEls;
     form.dataset.tone = config.tone || 'shell';
     prompt.textContent = config.prompt || '';
     input.type = config.kind === 'password' ? 'password' : 'text';
+    input.inputMode = config.inputMode || 'text';
     input.value = '';
     input.placeholder = config.placeholder || '';
     input.autocomplete = 'off';
@@ -355,10 +676,15 @@
     if (active || terminalTouched || (finePointer && phase === 'terminal')) {
       requestAnimationFrame(() => input.focus({ preventScroll: true }));
     }
+    const g = guide();
+    if (g && dock) {
+      g.focus(dock, { mood: 'point', soft: true, scroll: false });
+      g.refresh();
+    }
   }
 
   function handleSubmit(value) {
-    if (!cur) return;
+    if (!cur || busy) return;
     const config = cur;
     terminalTouched = true;
     if (config.remember && config.kind !== 'password') {
@@ -396,7 +722,7 @@
     heading.setAttribute('aria-level', '3');
     heading.textContent = '在终端里亲手敲一遍';
     const p = document.createElement('p');
-    p.textContent = '跟着小橘的提示输入命令，按回车执行。这里只是浏览器里的模拟终端，不会动你的电脑。';
+    p.textContent = '跟着向导的提示输入命令，按回车执行。这里只是浏览器里的模拟终端，不会动你的电脑。';
     const shell = document.createElement('div');
     shell.className = 'terminal-shell';
     const bar = document.createElement('div');
@@ -409,7 +735,12 @@
     const live = document.createElement('span');
     live.className = 'terminal-live';
     live.textContent = '浏览器内模拟';
-    bar.append(termDots, barName, live);
+    const lock = document.createElement('span');
+    lock.id = 't-lock';
+    lock.className = 'terminal-lock';
+    lock.textContent = '执行中 · 已锁定输入';
+    lock.hidden = true;
+    bar.append(termDots, barName, live, lock);
     const content = document.createElement('div');
     content.className = 'terminal-content';
     content.setAttribute('role', 'log');
@@ -417,6 +748,9 @@
     const lines = document.createElement('div');
     lines.id = 't-lines';
     lines.className = 't-lines';
+    const dock = document.createElement('div');
+    dock.id = 't-dock';
+    dock.className = 'terminal-dock';
     const form = document.createElement('form');
     form.className = 't-form';
     form.dataset.tone = 'shell';
@@ -439,18 +773,26 @@
     enter.className = 't-enter';
     enter.textContent = '回车';
     form.append(promptLabel, input, enter);
-    content.append(lines, form);
-    shell.append(bar, content);
+    dock.append(form);
+    content.append(lines);
+    shell.append(bar, content, dock);
     body.append(pill, heading, p, shell);
     setBottomNote(body, '在真实设备上，命令是在你的终端里执行的');
     work.append(top, body);
 
-    terminalEls = { shell, content, lines, form, input, prompt: promptLabel };
-    transcript.forEach(appendLineEl);
+    terminalEls = { shell, content, lines, dock, form, input, submit: enter, prompt: promptLabel, live, lock };
+    transcript.forEach((row) => appendLineEl(row));
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      const value = input.value;
+      if (busy) return;
+      let value = input.value;
+      if (typing) {
+        value = typing.value;
+        clearInterval(typing.timer);
+        typing = null;
+        form.classList.remove('is-typing');
+      }
       input.value = '';
       handleSubmit(value);
     });
@@ -460,6 +802,9 @@
       input.focus({ preventScroll: true });
     });
     input.addEventListener('keydown', (event) => {
+      if (typing && event.key !== 'Enter' && event.key !== 'ArrowUp' && event.key !== 'ArrowDown' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        stopTyping();
+      }
       if (!cur || !cur.remember) return;
       if (event.key === 'ArrowUp') {
         if (!history.length) return;
@@ -473,7 +818,18 @@
         input.value = historyIndex === history.length ? '' : history[historyIndex];
       }
     });
+    input.addEventListener('focus', () => {
+      if (!window.SSHGuide || root.dataset.phase !== 'terminal') return;
+      const settle = () => {
+        if (document.activeElement !== input) return;
+        window.SSHGuide.refresh();
+        scrollBottom();
+      };
+      window.setTimeout(settle, 220);
+      if (window.SSHGuide.isMobile && window.SSHGuide.isMobile()) window.setTimeout(settle, 520);
+    });
     scrollBottom();
+    guide()?.refresh();
   }
 
   function seedBanner() {
@@ -489,12 +845,27 @@
   }
 
   function beginTerminal() {
+    guide()?.clearBadge?.();
     resetMachine();
-    phase = 'terminal';
+    setPhase('terminal');
     updateProgress(2);
     mountTerminal();
     seedBanner();
     localPrompt();
+    requestAnimationFrame(() => {
+      const lab = $('#lab');
+      const mobile = window.matchMedia('(max-width:767px)').matches;
+      if (lab && !mobile) {
+        lab.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+        setTimeout(() => {
+          if (terminalEls && phase === 'terminal') guide()?.ensureVisible(terminalEls.dock, false);
+          guide()?.refresh();
+        }, reduced ? 60 : 520);
+      } else {
+        if (terminalEls) guide()?.ensureVisible(terminalEls.dock, false);
+        guide()?.refresh();
+      }
+    });
   }
 
   /* ---------- 本地终端 ---------- */
@@ -520,41 +891,41 @@
     setTip(p.tip);
     if (selectedPlatform === 'windows') {
       if (!installed) {
-        setHint('<p>先在 PowerShell 里安装 ssh-tool。输入下面命令并按<strong>回车</strong>（命令很长，可以点按钮填入）：</p><code class="hint-code">' + esc(WIN_INSTALL) + '</code>', WIN_INSTALL);
+        setHint('<p>先在 PowerShell 里安装 ssh-tool。输入下面命令并按<strong>回车</strong>（命令很长，可以点按钮填入）：</p><code class="hint-code">' + esc(WIN_INSTALL) + '</code>', WIN_INSTALL, '命令有点长，点「帮我输入」再自己按回车。');
         setFacts([['客户端', 'Windows PowerShell'], ['状态', '尚未安装 ssht'], ['网络', '不联网']]);
       } else {
-        setHint('<p>安装完成，新的终端已经认识 <code>ssht</code> 了。输入 <code>ssht</code> 回车，打开主菜单：</p>', 'ssht');
+        setHint('<p>安装完成，新的终端已经认识 <code>ssht</code> 了。输入 <code>ssht</code> 回车，打开主菜单：</p>', 'ssht', '装好了！输入 ssht 回车打开菜单。');
         setFacts([['客户端', 'Windows PowerShell'], ['状态', 'ssht 已安装'], ['网络', '不联网']]);
       }
       return;
     }
     if (selectedPlatform === 'termux') {
       if (!termuxUpdated) {
-        setHint('<p>Termux 第一次使用，先更新软件源并升级已有软件包。输入命令并回车：</p><code class="hint-code">pkg update -y &amp;&amp; pkg upgrade -y</code>', 'pkg update -y && pkg upgrade -y');
+        setHint('<p>Termux 第一次使用，先更新软件源并升级已有软件包。输入命令并回车：</p><code class="hint-code">pkg update -y &amp;&amp; pkg upgrade -y</code>', 'pkg update -y && pkg upgrade -y', '先更新软件源，照着提示输入命令。');
         setFacts([['客户端', 'Android Termux'], ['步骤', '1/5 更新软件源'], ['网络', '不联网']]);
       } else if (!termuxCurl) {
-        setHint('<p>软件源更新好了。接着安装 <code>curl</code>，后面下载安装脚本要用：</p><code class="hint-code">pkg install -y curl</code>', 'pkg install -y curl');
+        setHint('<p>软件源更新好了。接着安装 <code>curl</code>，后面下载安装脚本要用：</p><code class="hint-code">pkg install -y curl</code>', 'pkg install -y curl', '接着安装 curl，进度条是模拟的。');
         setFacts([['客户端', 'Android Termux'], ['步骤', '2/5 安装 curl'], ['网络', '不联网']]);
       } else if (!installed) {
-        setHint('<p>现在执行官方安装脚本，它会下载并安装 ssh-tool：</p><code class="hint-code">' + esc(LINUX_INSTALL) + '</code>', LINUX_INSTALL);
+        setHint('<p>现在执行官方安装脚本，它会下载并安装 ssh-tool：</p><code class="hint-code">' + esc(LINUX_INSTALL) + '</code>', LINUX_INSTALL, '现在下载并安装 ssh-tool，等进度跑完。');
         setFacts([['客户端', 'Android Termux'], ['步骤', '3/5 安装 ssh-tool'], ['网络', '不联网']]);
       } else if (!sourced) {
-        setHint('<p>ssht 装好了，但 Termux 还没重新加载配置。输入下面命令（或关掉 Termux 重开）：</p><code class="hint-code">source ~/.bashrc</code>', 'source ~/.bashrc');
+        setHint('<p>ssht 装好了，但 Termux 还没重新加载配置。输入下面命令（或关掉 Termux 重开）：</p><code class="hint-code">source ~/.bashrc</code>', 'source ~/.bashrc', '输入 source ~/.bashrc 让 ssht 生效。');
         setFacts([['客户端', 'Android Termux'], ['步骤', '4/5 让 PATH 生效'], ['状态', '已安装 ssht']]);
       } else {
-        setHint('<p>准备完成！输入 <code>ssht</code> 回车，打开主菜单：</p>', 'ssht');
+        setHint('<p>准备完成！输入 <code>ssht</code> 回车，打开主菜单：</p>', 'ssht', '准备就绪！输入 ssht 打开菜单。');
         setFacts([['客户端', 'Android Termux'], ['状态', '可以开始'], ['ssht', 'v1.2.2']]);
       }
       return;
     }
     if (!installed) {
-      setHint('<p>在终端里输入安装命令，然后按<strong>回车</strong>：</p><code class="hint-code">' + esc(LINUX_INSTALL) + '</code><p class="hint-sub">想先检查 ssh 客户端，也可以输入 ssh -V。</p>', LINUX_INSTALL);
+      setHint('<p>在终端里输入安装命令，然后按<strong>回车</strong>：</p><code class="hint-code">' + esc(LINUX_INSTALL) + '</code><p class="hint-sub">想先检查 ssh 客户端，也可以输入 ssh -V。</p>', LINUX_INSTALL, '输入安装命令，命令长就点「帮我输入」，最后自己按回车。');
       setFacts([['客户端', 'Linux 终端'], ['状态', '尚未安装 ssht'], ['网络', '不联网']]);
     } else if (!sourced) {
-      setHint('<p>脚本装好了，但当前终端还没重新加载 PATH，所以暂时找不到 <code>ssht</code>。输入下面命令让它生效：</p><code class="hint-code">source ~/.bashrc</code>', 'source ~/.bashrc');
+      setHint('<p>脚本装好了，但当前终端还没重新加载 PATH，所以暂时找不到 <code>ssht</code>。输入下面命令让它生效：</p><code class="hint-code">source ~/.bashrc</code>', 'source ~/.bashrc', 'ssht 装好了，先 source ~/.bashrc 刷新一下。');
       setFacts([['客户端', 'Linux 终端'], ['状态', '已安装 ssht'], ['下一步', 'source ~/.bashrc']]);
     } else {
-      setHint('<p>可以启动了。输入 <code>ssht</code> 回车，打开主菜单：</p>', 'ssht');
+      setHint('<p>可以启动了。输入 <code>ssht</code> 回车，打开主菜单：</p>', 'ssht', '可以启动了！输入 ssht 回车。');
       setFacts([['客户端', 'Linux 终端'], ['状态', '可以开始'], ['ssht', 'v1.2.2']]);
     }
   }
@@ -591,15 +962,7 @@
     }
     if (selectedPlatform === 'termux') {
       if (norm === 'pkg update -y && pkg upgrade -y' || norm === 'pkg update && pkg upgrade') {
-        out([
-          'Checking availability of current mirror: ok',
-          'Hit:1 https://packages.termux.dev/apt/termux-main stable InRelease',
-          'Reading package lists... Done',
-          'Building dependency tree... Done',
-          '0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.',
-        ], 'dim');
-        termuxUpdated = true;
-        localPrompt();
+        runTermuxUpdate();
         return;
       }
       if (norm === 'pkg install -y curl' || norm === 'pkg install curl') {
@@ -608,14 +971,7 @@
           localPrompt();
           return;
         }
-        out([
-          'Reading package lists... Done',
-          'Building dependency tree... Done',
-          'The following NEW packages will be installed: curl',
-          'Setting up curl (8.11.1) ...',
-        ], 'dim');
-        termuxCurl = true;
-        localPrompt();
+        runTermuxCurlInstall();
         return;
       }
     }
@@ -671,18 +1027,7 @@
       return;
     }
     if (norm === WIN_INSTALL.replace(/\s+/g, ' ').toLowerCase()) {
-      out([
-        '正在下载 install.ps1 ...',
-        '[1/3] 下载 ssh-tool v1.2.2 ...',
-        '[2/3] 校验脚本语法 ... 通过',
-        '[3/3] 已安装到 C:\\Users\\you\\bin\\ssht.cmd',
-      ], 'dim');
-      out('[成功] ssh-tool 安装完成', 'ok');
-      out('[提示] 请关闭并重新打开 PowerShell 后再运行 ssht', 'dim');
-      out('（模拟：已为你重新打开终端，新的 PATH 已生效）', 'dim');
-      installed = true;
-      sourced = true;
-      localPrompt();
+      runWindowsInstaller();
       return;
     }
     const tokens = value.trim().split(/\s+/);
@@ -710,15 +1055,84 @@
     localPrompt();
   }
 
-  function runInstaller() {
+  async function runTermuxUpdate() {
+    const done = await simulatedTask({
+      pauseMs: 220,
+      duration: 2500,
+      label: '更新软件源索引',
+      doneLabel: '软件源已更新',
+      logs: [
+        { at: 0.08, text: 'Checking availability of current mirror: ok' },
+        { at: 0.28, text: 'Hit:1 https://packages.termux.dev/apt/termux-main stable InRelease' },
+        { at: 0.55, label: '读取软件包列表', text: 'Reading package lists... Done' },
+        { at: 0.78, label: '升级已安装的软件包', text: 'Building dependency tree... Done' },
+      ],
+    });
+    if (!done) return;
+    out('0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.', 'dim');
+    termuxUpdated = true;
+    localPrompt();
+  }
+
+  async function runTermuxCurlInstall() {
+    const done = await simulatedTask({
+      pauseMs: 200,
+      duration: 2100,
+      label: '下载 curl 8.11.1',
+      doneLabel: 'curl 安装完成',
+      logs: [
+        { at: 0.12, text: 'Reading package lists... Done' },
+        { at: 0.32, label: '解析依赖', text: 'The following NEW packages will be installed: curl' },
+        { at: 0.58, label: '下载 curl (412 kB)', text: 'Get:1 https://packages.termux.dev/apt/termux-main stable/main arm64 curl arm64 8.11.1 [412 kB]' },
+        { at: 0.82, label: '解包并配置', text: 'Setting up curl (8.11.1) ...' },
+      ],
+    });
+    if (!done) return;
+    termuxCurl = true;
+    localPrompt();
+  }
+
+  async function runInstaller() {
     const installPath = selectedPlatform === 'termux' ? '$PREFIX/bin/ssht' : '~/.local/bin/ssht';
-    out('[1/3] 下载 ssh-tool v1.2.2 ...', 'dim');
-    out('[2/3] 校验脚本语法 ... 通过', 'dim');
-    out(`[3/3] 已安装到 ${installPath}`, 'dim');
+    const done = await simulatedTask({
+      pauseMs: 240,
+      duration: 3000,
+      label: '下载 install.sh',
+      doneLabel: '安装包下载完成',
+      logs: [
+        { at: 0.1, text: '[1/4] 解析安装脚本：https://raw.githubusercontent.com/Hui40/ssh-tool/main/install.sh' },
+        { at: 0.32, label: '下载 ssh-tool v1.2.2 (2.4 MB)', text: '[2/4] 下载 ssh-tool v1.2.2 (2.4 MB) ...' },
+        { at: 0.56, label: '校验脚本完整性', text: '[3/4] 校验脚本语法 ... 通过' },
+        { at: 0.8, label: '写入可执行文件', text: `[4/4] 写入 ${installPath} 并设置可执行权限 ...` },
+      ],
+    });
+    if (!done) return;
     out('[成功] ssh-tool 安装完成', 'ok');
     out('[提示] 请执行 source ~/.bashrc 或重新打开终端，然后运行 ssht', 'dim');
     installed = true;
     sourced = false;
+    localPrompt();
+  }
+
+  async function runWindowsInstaller() {
+    const done = await simulatedTask({
+      pauseMs: 240,
+      duration: 2900,
+      label: '下载 install.ps1',
+      doneLabel: '安装包下载完成',
+      logs: [
+        { at: 0.1, text: '[1/4] 下载 install.ps1 ...' },
+        { at: 0.3, label: '下载 ssh-tool v1.2.2 (2.4 MB)', text: '[2/4] 下载 ssh-tool v1.2.2 ...' },
+        { at: 0.56, label: '校验脚本语法', text: '[3/4] 校验脚本语法 ... 通过' },
+        { at: 0.82, label: '写入 ssht.cmd', text: 'C:\\Users\\you\\bin\\ssht.cmd' },
+      ],
+    });
+    if (!done) return;
+    out('[成功] ssh-tool 安装完成', 'ok');
+    out('[提示] 请关闭并重新打开 PowerShell 后再运行 ssht', 'dim');
+    out('（模拟：已为你重新打开终端，新的 PATH 已生效）', 'dim');
+    installed = true;
+    sourced = true;
     localPrompt();
   }
 
@@ -1133,32 +1547,32 @@
 
   /* ---------- 连接与远程 Shell ---------- */
 
-  function connectHost(host, ctx) {
+  async function connectHost(host, ctx) {
+    const token = runToken;
+    setBusy(true);
     out('');
     out(`连接 ${host.alias} → ${host.user}@${host.host}:${host.port}`, 'banner');
-    out('正在连接...', 'dim');
+    const ok = await simulateSpinner({ token, duration: 680, label: `正在连接 ${host.host}:${host.port} ...` });
+    if (!ok || !alive(token)) return;
     if (!knownHosts.includes(host.host)) {
       knownHosts.push(host.host);
       out(`Warning: Permanently added '${host.host}' (ED25519) to the list of known hosts.`, 'dim');
     }
+    if (!host.key && !host.password) { askConnectPassword(host, ctx); return; }
     if (host.key) {
       out(`[信息] 已绑定私钥，使用 ssh -i ${host.key} 登录`, 'dim');
-      host.lastUsed = Date.now();
-      host.connected = true;
-      logs.push({ time: nowStamp(), action: `connect ${host.alias} -> ${host.user}@${host.host}:${host.port} (key)` });
-      enterRemoteShell(host, 'key', ctx);
-      return;
-    }
-    if (host.password) {
+    } else {
       const helper = selectedPlatform === 'windows' ? 'plink' : 'sshpass -e';
       out(`[信息] 使用 ${helper} 自动填入已保存的密码`, 'dim');
-      host.lastUsed = Date.now();
-      host.connected = true;
-      logs.push({ time: nowStamp(), action: `connect ${host.alias} -> ${host.user}@${host.host}:${host.port}` });
-      enterRemoteShell(host, 'password', ctx);
-      return;
     }
-    askConnectPassword(host, ctx);
+    connectHostSucceeded(host, host.key ? 'key' : 'password', ctx);
+  }
+
+  function connectHostSucceeded(host, auth, ctx) {
+    host.lastUsed = Date.now();
+    host.connected = true;
+    logs.push({ time: nowStamp(), action: `connect ${host.alias} -> ${host.user}@${host.host}:${host.port}${auth === 'key' ? ' (key)' : ''}` });
+    enterRemoteShell(host, auth, ctx);
   }
 
   function askConnectPassword(host, ctx, first = true) {
@@ -1174,10 +1588,7 @@
           askConnectPassword(host, ctx, false);
           return;
         }
-        host.lastUsed = Date.now();
-        host.connected = true;
-        logs.push({ time: nowStamp(), action: `connect ${host.alias} -> ${host.user}@${host.host}:${host.port}` });
-        enterRemoteShell(host, 'password', ctx);
+        connectHostSucceeded(host, 'password', ctx);
       },
     });
   }
@@ -1388,7 +1799,11 @@
       });
     }
 
-    function generate() {
+    async function generate() {
+      const token = runToken;
+      setBusy(true);
+      const ok = await simulateSpinner({ token, duration: 900, label: `正在生成 ${dk.type} 密钥对 ...` });
+      if (!ok || !alive(token)) return;
       const pub = `${DEMO_PUB} ${dk.comment || 'you@practice'}`;
       const keyObj = {
         type: dk.type,
@@ -1521,11 +1936,24 @@
       });
     }
 
-    function finishCopy(host, keyObj) {
+    async function finishCopy(host, keyObj) {
+      const token = runToken;
       const name = keyObj.path.split('/').pop();
+      setBusy(true);
       out(`正在把公钥复制到 ${host.alias}（${host.user}@${host.host}:${host.port}）...`, 'dim');
-      out('/usr/bin/ssh-copy-id: INFO: attempting to log in with the new key(s), to filter out any that are already installed', 'dim');
-      out('Number of key(s) added: 1', 'dim');
+      if (!(await pause(200, token))) return;
+      const ok = await simulateProgress({
+        token,
+        duration: 2300,
+        label: '上传公钥到服务器',
+        doneLabel: '公钥上传完成',
+        logs: [
+          { at: 0.12, label: '验证 ssh-copy-id', text: '/usr/bin/ssh-copy-id: INFO: attempting to log in with the new key(s), to filter out any that are already installed' },
+          { at: 0.46, label: '安装公钥', text: '/usr/bin/ssh-copy-id: INFO: 1 key(s) remain to be installed -- if you are prompted now it is to install the new keys' },
+          { at: 0.8, label: '写入 authorized_keys', text: 'Number of key(s) added: 1' },
+        ],
+      });
+      if (!ok || !alive(token)) return;
       host.key = keyObj.path;
       host.keyAuthorized = true;
       host.keyPub = keyObj.pub;
@@ -1918,7 +2346,21 @@
     }
     setFacts([['密码登录', '完成'], ['密钥登录', '完成'], ['安全原则', '私钥不外传']]);
     setTip('以后换了电脑或手机，记得把 ~/.ssh 下的 ssht_* 数据和私钥一起安全迁移。');
+    root.classList.add('is-finished');
     scrollBottom();
+    const panel = $('.finish-panel', work);
+    const g = guide();
+    if (g && panel) {
+      requestAnimationFrame(() => {
+        g.focus(panel, {
+          say: fromShell ? '太棒了！密钥登录成功，训练场通关！' : '太厉害了！你通关啦，要不要再练一遍？',
+          mood: 'wave',
+          soft: true,
+          placement: 'above',
+        });
+        g.react('celebrate');
+      });
+    }
   }
 
   /* ---------- 平台切换 / 重置 / 安装指南 ---------- */
@@ -1935,6 +2377,7 @@
       setTip(platforms[id].tip);
       const note = $('.bottom-note', work);
       if (note) note.lastChild.textContent = '当前设备：' + platforms[id].short;
+      if (guideArea === 'lab') focusCurrentLab();
       return;
     }
     if (phase === 'ready') {
@@ -1942,21 +2385,199 @@
       return;
     }
     resetMachine();
-    phase = 'terminal';
+    setPhase('terminal');
     updateProgress(2);
     mountTerminal();
     seedBanner();
     out(`[提示] 已切换为 ${platforms[id].label} 客户端，终端从安装步骤重新开始。`, 'dim');
     out('');
     localPrompt();
+    requestAnimationFrame(() => guide()?.refresh());
   }
 
   function reset() {
     server = null;
-    phase = 'create';
     resetMachine();
+    setPhase('create');
     renderCreate();
-    $('#workspace').focus({ preventScroll: true });
+    guide()?.closeTask();
+    guideArea = 'lab';
+    const lab = $('#lab');
+    if (lab) lab.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+    requestAnimationFrame(() => {
+      focusCurrentLab({ soft: true });
+      $('#workspace')?.focus({ preventScroll: true });
+    });
+  }
+
+  /* ---------- 引导焦点 / 键盘推进 ---------- */
+
+  function focusHeroGuide() {
+    const cta = $('.hero-cta');
+    if (!cta) return;
+    guide()?.focus(cta, {
+      say: '点「开始练习」，我带你亲手连上第一台服务器！',
+      mood: 'wave',
+      soft: true,
+      placement: 'right',
+    });
+  }
+
+  function focusCurrentLab(opts = {}) {
+    if (phase === 'create') {
+      if (!createFormRefs) return;
+      if (isCreateFormValid()) { guideSubmitButton(); return; }
+      const empty = createFormRefs.inputs.find((input) => !input.value.trim() && input.type !== 'number') || createFormRefs.inputs[2] || createFormRefs.inputs[0];
+      guideField(empty, { soft: opts.soft ?? true });
+      return;
+    }
+    if (phase === 'ready' && readyRefs) {
+      const g = guide();
+      if (g) g.focus(readyRefs.enter, { say: '服务器就绪！点这里进终端，亲手敲命令。', mood: 'urge', soft: true, placement: 'lane' });
+      return;
+    }
+    if (phase === 'terminal' && terminalEls) {
+      const g = guide();
+      if (g) {
+        g.focus(terminalEls.dock, { mood: 'point', soft: true, scroll: false });
+        g.refresh();
+      }
+    }
+  }
+
+  function enterLabFromHero() {
+    const lab = $('#lab');
+    if (!lab) return;
+    guideArea = 'lab';
+    lab.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+    setTimeout(() => focusCurrentLab(), reduced ? 40 : 480);
+  }
+
+  function syncGuideArea() {
+    areaRaf = 0;
+    if (phase === 'terminal') return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== document.documentElement
+      && (active.closest('.guide') || active.closest('#work') || active.closest('.nav'))) return;
+    const lab = $('#lab');
+    if (!lab) return;
+    const next = lab.getBoundingClientRect().top < window.innerHeight * 0.42 ? 'lab' : 'hero';
+    if (next === guideArea) return;
+    guideArea = next;
+    if (next === 'hero') focusHeroGuide();
+    else focusCurrentLab();
+  }
+
+  function guideStops() {
+    if (phase === 'create' && createFormRefs) {
+      return [...createFormRefs.inputs, createFormRefs.submit].map((el) => {
+        if (el === createFormRefs.submit) return { el, focusEl: el, say: '资料齐了就点这里创建服务器。', mood: 'urge', submit: true };
+        return { el, focusEl: el, say: FIELD_GUIDES[el.name] || '把这一项填好。', mood: 'point' };
+      });
+    }
+    if (phase === 'ready' && readyRefs) {
+      return [
+        { el: readyRefs.enter, focusEl: readyRefs.enter, say: '下一步：进入终端，亲手敲命令。', mood: 'urge', enter: true },
+        { el: readyRefs.refill, focusEl: readyRefs.refill, say: '想改资料的话，点这里重新填写。', mood: 'point' },
+      ];
+    }
+    if (phase === 'terminal' && finished) {
+      return $$('.finish-actions button', work).map((el) => ({ el, focusEl: el, say: el.textContent.includes('指南') ? '想复习命令，可以打开安装指南。' : '想再来一遍，就点重新练习。', mood: 'point' }));
+    }
+    return [];
+  }
+
+  function currentStopIndex(list) {
+    const active = document.activeElement;
+    const target = guide()?.target;
+    let index = list.findIndex((stop) => stop.focusEl === active);
+    if (index < 0) index = list.findIndex((stop) => stop.el === target);
+    return index;
+  }
+
+  function focusStop(stop) {
+    if (!stop) return;
+    const g = guide();
+    if (g) g.focus(stop.el, { say: stop.say, mood: stop.mood || 'point', soft: true });
+    if (stop.focusEl && typeof stop.focusEl.focus === 'function') {
+      try { stop.focusEl.focus({ preventScroll: true }); } catch {}
+    }
+  }
+
+  function navigateTerminal(dir) {
+    if (!terminalEls) return;
+    const { input, dock } = terminalEls;
+    const hintFill = $('#hint .fill-btn');
+    const bubbleFill = $('#buddy-action');
+    const fillButton = hintFill && hintFill.offsetParent ? hintFill : bubbleFill && !bubbleFill.hidden && bubbleFill.offsetParent ? bubbleFill : null;
+    if (document.activeElement === input) {
+      if (dir > 0) {
+        if (!input.value && currentFill && !typing) {
+          fillTerminal(currentFill);
+          guide()?.react('jump');
+        }
+        return;
+      }
+      if (fillButton) {
+        guide()?.focus(fillButton, { say: '需要我帮你敲命令吗？按回车就行。', mood: 'point', soft: true });
+        try { fillButton.focus({ preventScroll: true }); } catch {}
+      }
+      return;
+    }
+    if (document.activeElement === fillButton) {
+      if (dir > 0) { fillButton.click(); return; }
+      input.focus({ preventScroll: true });
+      guide()?.focus(dock, { mood: 'point', soft: true, scroll: false });
+      return;
+    }
+    if (dir > 0) {
+      input.focus({ preventScroll: true });
+      guide()?.focus(dock, { mood: 'point', soft: true, scroll: false });
+    }
+  }
+
+  function navigateGuide(dir) {
+    if (busy) return;
+    if (phase === 'terminal') {
+      if (finished) {
+        const stops = guideStops();
+        if (!stops.length) return;
+        const index = currentStopIndex(stops);
+        const next = index < 0 ? (dir > 0 ? 0 : stops.length - 1) : (index + dir + stops.length) % stops.length;
+        focusStop(stops[next]);
+        return;
+      }
+      navigateTerminal(dir);
+      return;
+    }
+    if (phase === 'ready' && readyRefs) {
+      if (dir > 0) {
+        if (document.activeElement === readyRefs.refill || guide()?.target === readyRefs.refill) focusStop(guideStops()[0]);
+        else readyRefs.enter.click();
+      } else {
+        focusStop(guideStops()[1]);
+      }
+      return;
+    }
+    if (phase === 'create' && createFormRefs) {
+      const stops = guideStops();
+      if (!stops.length) return;
+      const index = currentStopIndex(stops);
+      if (dir > 0) {
+        if (document.activeElement === createFormRefs.submit) {
+          createFormRefs.form.requestSubmit();
+          return;
+        }
+        if (index < 0) {
+          const firstEmpty = createFormRefs.inputs.findIndex((input) => !input.value.trim());
+          focusStop(stops[firstEmpty < 0 ? stops.length - 1 : firstEmpty]);
+          return;
+        }
+        focusStop(stops[Math.min(stops.length - 1, index + 1)]);
+      } else if (index >= 0) {
+        focusStop(stops[Math.max(0, index - 1)]);
+      }
+    }
   }
 
   function manualContent() {
@@ -1999,14 +2620,42 @@
 
   $$('[data-os]').forEach((el) => el.addEventListener('click', () => setPlatform(el.dataset.os)));
   $('#reset').addEventListener('click', reset);
+  $('#guide-reset').addEventListener('click', reset);
   $('#manual').addEventListener('click', openManual);
   $('#close').addEventListener('click', () => reader.close());
+  $('.hero-cta')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    enterLabFromHero();
+  });
   reader.addEventListener('click', (event) => { if (event.target === reader) reader.close(); });
-  window.addEventListener('keydown', (event) => { if (event.key === 'Escape' && reader.open) reader.close(); });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && reader.open) { reader.close(); return; }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (reader.open) return;
+    const target = event.target;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+      if (target.isContentEditable || target.tagName === 'TEXTAREA') return;
+      if (target.value && target.value.length > 0) return;
+    }
+    if (busy) return;
+    event.preventDefault();
+    navigateGuide(event.key === 'ArrowRight' ? 1 : -1);
+  });
+  window.addEventListener('scroll', () => {
+    if (!areaRaf) areaRaf = requestAnimationFrame(syncGuideArea);
+  }, { passive: true });
+  window.addEventListener('resize', () => {
+    if (phase === 'terminal') guide()?.refresh();
+  });
 
   root.classList.add('m-enter');
   window.setTimeout(() => root.classList.add('m-enter-done'), 700);
   setTimeout(() => $('.hero')?.classList.add('is-entered'), reduced ? 0 : 600);
   updateProgress(1);
   renderCreate();
+  guideArea = 'hero';
+  setTimeout(() => {
+    if (guideArea === 'hero') focusHeroGuide();
+  }, reduced ? 60 : 420);
 })();

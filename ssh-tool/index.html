@@ -2,18 +2,18 @@
 <html lang="zh-CN" data-type="software" data-motion data-radius="sharp" data-buttons="pill">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="page-type" content="software"><meta name="site-kind" content="software">
-<meta name="description" content="跟着小橘，在浏览器模拟终端里亲手敲命令，用 ssh-tool 完成安装、密码登录和密钥登录。支持 Linux、Termux 和 Windows 客户端。">
+<meta name="description" content="跟着小蟹向导，在浏览器模拟终端里亲手敲命令，用 ssh-tool 完成安装、密码登录和密钥登录。支持 Linux、Termux 和 Windows 客户端。">
 <meta name="theme-color" content="#f7f9fe">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
 <title>SSH 新手训练场 · ssh-tool | 慧妈的博客</title>
-<link rel="icon" href="cat.svg"><link rel="canonical" href="https://huimanb.top/ssh-tool/">
+<link rel="icon" href="crab.svg"><link rel="canonical" href="https://huimanb.top/ssh-tool/">
 <meta property="og:title" content="SSH 新手训练场 · ssh-tool"><meta property="og:type" content="website">
-<meta property="og:description" content="在浏览器里练习连接第一台 Linux 服务器。"><meta property="og:image" content="https://huimanb.top/ssh-tool/cat.svg"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="lab.css">
-<script type="module" src="motion.js"></script><script defer src="lab.js"></script>
+<meta property="og:description" content="在浏览器里练习连接第一台 Linux 服务器。"><meta property="og:image" content="https://huimanb.top/ssh-tool/crab.svg"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="lab.css"><link rel="stylesheet" href="guide.css">
+<script type="module" src="motion.js"></script><script defer src="guide.js"></script><script defer src="lab.js"></script>
 </head>
 <body>
 <!-- Software lab / centred workflow, blueprint blue, stack, space. Single interactive workspace. -->
@@ -29,7 +29,7 @@
 <main><section class="hero" data-enter aria-labelledby="title"><div class="wrap">
   <div class="hero-text">
     <h1 id="title"><span>SSH</span> 新手训练场</h1>
-    <p class="hero__lead">跟着小橘，在模拟终端里亲手敲命令，连上你的第一台 Linux 服务器。</p>
+    <p class="hero__lead">跟着<span data-buddy-name>小蟹</span>，在模拟终端里亲手敲命令，连上你的第一台 Linux 服务器。</p>
     <div class="os" aria-label="选择练习客户端" role="group">
       <button data-os="linux" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>Linux</button>
       <button data-os="termux" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></svg>Termux</button>
@@ -43,6 +43,7 @@
       <div class="hero-demo__bar"><span class="terminal-dots"><i></i><i></i><i></i></span><span>linux · ssht v1.2.2</span></div>
       <div class="hero-demo__body">
         <p><span class="hd-prompt">you@linux:~$</span> curl -fsSL https://raw.githubusercontent.com/Hui40/ssh-tool/main/install.sh | bash</p>
+        <p class="hd-prog">⠸ 下载 ssh-tool v1.2.2  [███████░░░]  68%</p>
         <p class="hd-ok">[成功] ssh-tool 安装完成</p>
         <p><span class="hd-prompt">you@linux:~$</span> source ~/.bashrc</p>
         <p><span class="hd-prompt">you@linux:~$</span> ssht</p>
@@ -56,18 +57,47 @@
 </div></section>
 <section class="lab" id="lab" aria-labelledby="lab-title"><div class="wrap">
   <h2 id="lab-title">先创建虚拟服务器，再进终端亲手敲命令</h2>
-  <p class="lab-lead">选好客户端，跟着小橘一步一步输入命令；卡住了就看左侧提示，也可以点“帮我输入到终端”。</p>
+  <p class="lab-lead">选好客户端，跟着向导一步一步输入命令；提示卡可以收起，卡住了就点“帮我输入”，但最后一下回车要自己按。</p>
   <ol id="steps" aria-label="练习进度"></ol>
   <div class="desk" id="workspace" tabindex="-1">
-    <aside class="guide">
-      <div class="coach"><img src="cat.svg" width="78" height="78" alt="戴着耳机的橘猫"><div><strong>小橘</strong><small><i></i> 你的 SSH 向导</small></div></div>
-      <div id="hint" role="status"></div>
-      <div id="facts"></div>
-      <div class="tip"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M9 15C9 12 5 12 5 8a7 7 0 1 1 14 0c0 4-4 4-4 7Z"/></svg><div><b>小知识</b><p id="tip"></p></div></div>
+    <aside class="guide" id="task-card" data-ui aria-labelledby="guide-title">
+      <div class="guide-head">
+        <div class="guide-heading"><span class="guide-kicker">当前任务</span><strong id="guide-title">第 1 步 · 创建虚拟服务器</strong></div>
+        <div class="guide-tools">
+          <button type="button" class="guide-mini guide-reset" id="guide-reset">重来</button>
+          <button type="button" class="guide-mini guide-toggle" id="guide-toggle" aria-expanded="false" aria-controls="guide-panel">展开提示</button>
+        </div>
+      </div>
+      <div class="guide-panel" id="guide-panel">
+        <div class="coach">
+          <div class="coach-avatar"><img id="coach-img" src="crab.svg" width="40" height="40" alt="小蟹向导"></div>
+          <div><strong data-buddy-name>小蟹</strong><small><i></i> 你的 SSH 向导</small></div>
+          <div class="buddy-switch" role="group" aria-label="切换向导角色">
+            <button type="button" data-buddy-pick="crab" aria-pressed="true" title="切换为小蟹" aria-label="切换为小蟹">蟹</button>
+            <button type="button" data-buddy-pick="whale" aria-pressed="false" title="切换为小鲸鱼" aria-label="切换为小鲸鱼">鲸</button>
+          </div>
+        </div>
+        <div id="hint" role="status"></div>
+        <div id="facts"></div>
+        <p class="key-hint"><kbd>←</kbd><kbd>→</kbd> 移动引导焦点，回车执行</p>
+        <div class="tip"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M9 15C9 12 5 12 5 8a7 7 0 1 1 14 0c0 4-4 4-4 7Z"/></svg><div><b>小知识</b><p id="tip"></p></div></div>
+      </div>
     </aside>
     <div class="app-frame" id="work" data-ui data-visual role="region" aria-label="ssht 互动练习区：虚拟服务器控制台与模拟终端"><noscript>打开浏览器的 JavaScript 即可开始练习。</noscript></div>
   </div>
   <div class="foot"><span><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>仅在浏览器内模拟，不会连接真实服务器</span><button id="reset" class="action secondary"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>重新练习</button></div>
 </div></section></main>
+<div class="buddy" id="buddy" data-buddy="crab" data-mood="idle" data-mode="desktop" aria-label="向导提示">
+  <div class="buddy-bubble">
+    <span class="buddy-badge" id="buddy-badge" hidden></span>
+    <div class="buddy-meta"><span class="buddy-name" data-buddy-name>小蟹</span><span class="buddy-tag">SSH 向导</span></div>
+    <p id="buddy-speech">点「开始练习」，我带你走一遍！</p>
+    <code class="buddy-code" id="buddy-code" hidden></code>
+    <button type="button" class="buddy-action" id="buddy-action" hidden>帮我输入</button>
+  </div>
+  <div class="buddy-figure" id="buddy-figure" aria-hidden="true"><span class="buddy-art" id="buddy-art"></span></div>
+  <span class="buddy-arrow" id="buddy-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13m0 0-5-4.5M18 12l-5 4.5"/></svg></span>
+</div>
+<div class="spotlight" id="spotlight" aria-hidden="true"></div>
 <dialog id="reader" aria-labelledby="heading"><div class="dialog-head"><h2 id="heading"></h2><button aria-label="关闭" id="close">×</button></div><div id="article"></div></dialog>
 </body></html>
