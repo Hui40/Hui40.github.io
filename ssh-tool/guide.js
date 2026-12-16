@@ -63,52 +63,53 @@
   const WHALE_SVG = `
   <svg viewBox="0 0 124 124" class="art-svg" aria-hidden="true" focusable="false">
     <defs>
-      <linearGradient id="whaleBody" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#5480FF"/><stop offset=".55" stop-color="#4274F0"/><stop offset="1" stop-color="#3865E4"/>
-      </linearGradient>
-      <linearGradient id="whaleTail" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#5A84FF"/><stop offset="1" stop-color="#3E6BE8"/>
+      <linearGradient id="whaleBlue" gradientUnits="userSpaceOnUse" x1="16" y1="0" x2="40" y2="43">
+        <stop offset="0" stop-color="#5B83FF"/><stop offset=".52" stop-color="#4D6BFE"/><stop offset="1" stop-color="#4161F2"/>
       </linearGradient>
     </defs>
-    <ellipse class="ground" cx="60" cy="103" rx="42" ry="5.5" fill="#13213f" opacity=".15"/>
+    <ellipse class="ground" cx="62" cy="103" rx="43" ry="5.5" fill="#13213f" opacity=".15"/>
     <g class="char-root">
       <g class="whale-spout" fill="none" stroke="#8FD3FF" stroke-width="4" stroke-linecap="round">
-        <path class="spout-a" d="M64 28 C61 20 58 16 54 11"/>
-        <path class="spout-b" d="M68 28 C70 19 74 14 79 9"/>
-        <circle cx="51" cy="7" r="3.2" fill="#8FD3FF" stroke="none"/>
-        <circle cx="82" cy="5" r="2.6" fill="#8FD3FF" stroke="none"/>
-        <circle cx="67" cy="3" r="2.2" fill="#B7E4FF" stroke="none"/>
+        <path d="M45 25 C42 18 38 14 34 9"/>
+        <path d="M49 25 C51 17 56 12 62 7"/>
+        <circle cx="31" cy="5" r="3.2" fill="#8FD3FF" stroke="none"/>
+        <circle cx="65" cy="3.6" r="2.6" fill="#8FD3FF" stroke="none"/>
+        <circle cx="48.5" cy="1.6" r="2.2" fill="#B7E4FF" stroke="none"/>
       </g>
-      <g class="whale-tail">
-        <path d="M82 88 C79 78 77 68 78 60 C78 53 77 45 80 36 C81 32 83 29 86 26 C88 31 89 36 89 41 C93 38 98 35 103 33 C106 32 109 31 111 32 C110 38 106 43 101 47 C96 51 92 56 91 63 C90 70 90 80 92 88 Z" fill="url(#whaleTail)"/>
-      </g>
-      <g class="whale-body">
-        <path d="M12 62 C12 50 22 39 34 33 C44 28 55 25 64 27 C72 29 77 40 82 51 C86 60 90 70 89 80 C88 90 78 97 61 97 C45 97 30 94 21 86 C14 80 12 72 12 62 Z" fill="url(#whaleBody)"/>
-        <path d="M18 52 C23 50 31 52 39 57 C48 62 55 72 61 81 C64 85 67 88 71 90 C63 93 50 93 40 91 C29 88 21 81 18 72 C16 65 16 57 18 52 Z" fill="#fff"/>
-      </g>
-      <g class="whale-fin">
-        <path d="M43 84 C47 80 52 78 57 79 C55 83 56 87 62 90 C54 91 47 89 43 84 Z" fill="#3F6DE8"/>
-      </g>
-      <g class="eye eye-open whale-eye">
-        <g class="pupil">
-          <path d="M67 53 C72 55 77 60 80 67 C75 66 70 62 67 57 Z" fill="#fff"/>
+      <g transform="translate(12.95 26.7) scale(1.76)">
+        <g class="whale-body">
+          <path d="M47.3 15.2 C47.2 19 46.5 23.4 45 27.5 C43.8 30.6 42 32.8 39.3 33.5 C40.8 33.7 42.4 34.7 43.8 35.7 C44.9 36.5 44.8 37.9 43.5 38.4 C41.4 38.9 38.8 38.4 36.8 37.5 C36.1 37.1 35.4 37 34.8 37.3 C32.4 40 29 41.2 25 41.4 C19.8 41.8 14.8 41 10.4 38.2 C6 35.2 2.8 31 1.3 26.2 C0.1 22 -0.3 17.2 0.9 12.9 C2.2 8.2 5.6 4.7 9.8 2.9 C12.9 1.6 16.3 1.4 19.2 1.9 C20.2 2.1 21.2 2.1 22.2 1.7 C23.8 1 25.8 0.5 27.6 0.4 C28.9 0.3 30.2 0.6 30.5 1.3 C30.7 1.9 30 2.3 29.2 2.5 C28.2 2.8 27.4 3.4 26.8 4.2 C27.5 5.3 28.7 6.3 29.9 7.3 C32.4 9.3 34.6 11.6 36.8 13.6 C38.5 15.1 40 16 41.2 15.8 C41.9 15.7 42.3 15.5 42.8 15.4 C44.3 15.9 45.7 15.7 47.3 15.2 Z" fill="url(#whaleBlue)"/>
+        </g>
+        <g class="whale-tail">
+          <path d="M47.4 15.2 C48.7 15 50.1 14.6 51.3 13.8 C53.6 12.3 55.4 10 56 7.4 C56.4 5.6 56.4 4 55.8 3.4 C55.4 3 54.8 3.4 54.2 4.4 C53 5.4 51.8 5.9 50.5 5.7 C49.4 5.5 48.4 5.9 47.6 6.6 C46.9 7.2 46.3 7.5 45.9 7.2 C45.7 6.8 45.6 6.2 45.2 5.7 C44.2 4.7 42.8 4.1 41.7 3 C40.8 2.1 40.2 1 39.7 0.3 C39.3 -0.1 38.8 0.2 38.5 1 C37.7 2.4 37.3 4.2 37.5 6.1 C37.8 8.9 39.2 11.4 41.5 13.2 C42.4 13.9 43.2 14.8 43.4 16 L44.4 20 L46.4 19.4 Z" fill="url(#whaleBlue)"/>
+        </g>
+        <path class="whale-belly" d="M4.2 15.9 C4.5 15 5.8 14.6 7.2 14.8 C9 15 11 15.4 13.3 16 C17.4 17.2 20.7 19.8 23 22.5 C25.1 25 27 27.6 28.8 30.2 C31 33 33 35.4 35 36.7 C32.9 37.2 30 37 27.6 35.5 C25.2 35.2 22.5 35.3 20.2 35.1 C19.6 35 19.2 35 18.9 35 C18.4 35.3 17.8 35.7 17.4 36 C16 35.6 15.1 35.1 14.3 34.5 C10.4 32.2 7.2 28.4 5.6 24 C3.6 20.8 3.2 17.4 4.2 15.9 Z" fill="#fff"/>
+        <g class="whale-fin">
+          <path d="M18.9 30.1 C18.2 29.7 17.6 30.4 17.8 31.3 C18.1 32.3 18.9 33.3 19.4 34.2 C19.8 34.9 19.5 35.4 18.9 35 C18.5 35.2 17.8 35.6 17.4 36 L16.8 38.6 L27.8 38.6 C27.8 37.3 27.5 36.1 27.2 35.2 C24.5 33.2 21.7 31.5 18.9 30.1 Z" fill="url(#whaleBlue)"/>
+        </g>
+        <g class="eye eye-open whale-eye">
+          <g class="pupil" fill="#fff">
+            <circle cx="30.2" cy="20.05" r=".9"/>
+            <path d="M36.8 23.8 C36.2 24.1 35.4 24.2 34.8 24 C33.6 23.7 32.6 22.8 32.3 21.6 C32.1 20.8 32.3 20 31.9 19.2 C31.5 18.5 30.6 18.3 29.8 18.2 C29.2 18.1 28.9 17.5 29.2 17 C29.4 16.5 30.1 16.2 30.7 16.4 C31.8 16.6 32.8 17.2 33.7 18 C34.6 18.8 35.3 19.6 35.9 20.6 C36.5 21.5 37.3 22.4 37.4 23.2 C37.5 23.5 37.2 23.7 36.8 23.8 Z"/>
+          </g>
+        </g>
+        <g class="face face-happy">
+          <path d="M28.8 21.4 C30.4 17.4 34.6 17.2 36.8 20.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <g class="face face-alert">
+          <path d="M29 16.6 C31.6 15.6 34.6 16.2 37 18.2" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>
+          <circle cx="32" cy="20.8" r="1.9" fill="#fff"/>
+          <circle cx="31.4" cy="20.9" r=".85" fill="#4161F2"/>
         </g>
       </g>
-      <g class="face face-happy">
-        <path d="M67 60 C70 54 76 54 79 60" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/>
-        <path d="M53 38 C56 33 62 32 66 35" fill="none" stroke="#BFD4FF" stroke-width="3.4" stroke-linecap="round" opacity=".8"/>
-      </g>
-      <g class="face face-alert">
-        <path d="M67 50 C73 50 78 55 80 62" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="81" cy="87" r="4.2" fill="#fff"/>
-      </g>
       <g class="art-sweat">
-        <path d="M107 32c5 7 7 10 7 13a7 7 0 0 1-14 0c0-3 2-6 7-13Z" fill="#8FD3FF" stroke="#2A5D9E" stroke-width="2.5"/>
+        <path d="M18 4c5 7 7 10 7 13a7 7 0 0 1-14 0c0-3 2-6 7-13Z" fill="#8FD3FF" stroke="#2A5D9E" stroke-width="2.5"/>
+        <path d="M15 15a3 3 0 0 0 3 3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
       </g>
       <g class="art-sparkles">
-        <path class="spark spark-a" d="M20 24l2.2 5.4L28 32l-5.8 2.6L20 40l-2.2-5.4L12 32l5.8-2.6Z" fill="#FFC94D"/>
-        <path class="spark spark-b" d="M103 14l1.6 4 4.4 2-4.4 2-1.6 4-1.6-4-4.4-2 4.4-2Z" fill="#8FE0B0"/>
-        <path class="spark spark-c" d="M112 54l1.2 3 3.3 1.5-3.3 1.5-1.2 3-1.2-3-3.3-1.5 3.3-1.5Z" fill="#FFC94D"/>
+        <path class="spark spark-a" d="M17 15l2.2 5.4L25 23l-5.8 2.6L17 31l-2.2-5.4L9 23l5.8-2.6Z" fill="#FFC94D"/>
+        <path class="spark spark-b" d="M105 8l1.6 4 4.4 2-4.4 2-1.6 4-1.6-4-4.4-2 4.4-2Z" fill="#8FE0B0"/>
+        <path class="spark spark-c" d="M115 48l1.2 3 3.3 1.5-3.3 1.5-1.2 3-1.2-3-3.3-1.5 3.3-1.5Z" fill="#FFC94D"/>
       </g>
     </g>
   </svg>`;
@@ -129,7 +130,6 @@
   const codeEl = $('#buddy-code');
   const actionEl = $('#buddy-action');
   const badgeEl = $('#buddy-badge');
-  const arrowEl = $('#buddy-arrow');
   const bubble = $('.buddy-bubble', buddy);
   const spot = $('#spotlight');
   const guideEl = $('#task-card');
@@ -283,36 +283,38 @@
     trackRaf = 0;
   }
 
-  // 目标在入场动画或字体回流中移动时，持续把高亮框钉在它身上
+  function pinTarget() {
+    if (!state.target || !state.target.isConnected) return;
+    if (!isMobile()) {
+      buddy.classList.add('is-tracking');
+      clearTimeout(state.timers.track);
+      state.timers.track = setTimeout(() => buddy.classList.remove('is-tracking'), 160);
+    }
+    position(false);
+    moveSpotlight(false);
+  }
+
+  // 目标在入场动画、字体回流或页面滚动中移动时，持续把高亮框钉在它身上
   function trackTarget() {
     stopTrack();
     const target = state.target;
     if (!target) return;
+    const start = performance.now();
     let last = rectOf(target);
-    const deadline = performance.now() + 2400;
-    let stable = 0;
+    let lastMove = start;
     const tick = () => {
       trackRaf = 0;
       if (state.target !== target || !target.isConnected) return;
       const rect = rectOf(target);
       const moved = Math.abs(rect.left - last.left) > 0.5 || Math.abs(rect.top - last.top) > 0.5 || Math.abs(rect.width - last.width) > 0.5 || Math.abs(rect.height - last.height) > 0.5;
+      const now = performance.now();
       if (moved) {
         last = rect;
-        stable = 0;
-        if (!isMobile()) buddy.classList.add('is-tracking');
-        position(false);
-        moveSpotlight(false);
-      } else {
-        stable += 1;
+        lastMove = now;
+        pinTarget();
       }
-      const now = performance.now();
       const fontsReady = !document.fonts || document.fonts.status === 'loaded';
-      if (now < deadline && !(stable > 18 && fontsReady && now - deadline > -1500)) {
-        trackRaf = requestAnimationFrame(tick);
-      } else if (!isMobile()) {
-        clearTimeout(state.timers.track);
-        state.timers.track = setTimeout(() => buddy.classList.remove('is-tracking'), 160);
-      }
+      if (now - start < 700 || now - lastMove < 420 || !fontsReady) trackRaf = requestAnimationFrame(tick);
     };
     trackRaf = requestAnimationFrame(tick);
   }
@@ -343,7 +345,6 @@
 
   function setBusy(flag) {
     state.busy = !!flag;
-    root.dataset.busy = String(state.busy);
     buddy.classList.toggle('is-working', state.busy);
     actionEl.disabled = state.busy;
     if (state.busy) {
@@ -649,8 +650,7 @@
   function refresh() {
     syncViewport();
     if (state.target && state.target.isConnected) {
-      position(false);
-      moveSpotlight(false);
+      pinTarget();
       ensureVisible(state.target, false);
     }
     scheduleMetrics();
@@ -707,21 +707,17 @@
 
   let scrollRaf = 0;
   window.addEventListener('scroll', () => {
-    if (isMobile()) return;
     if (scrollRaf) return;
     scrollRaf = requestAnimationFrame(() => {
       scrollRaf = 0;
-      if (!state.target || !state.target.isConnected || isMobile()) return;
-      buddy.classList.add('is-tracking');
-      position(false);
-      moveSpotlight(false);
-      clearTimeout(state.timers.track);
-      state.timers.track = setTimeout(() => buddy.classList.remove('is-tracking'), 160);
+      pinTarget();
     });
   }, { passive: true });
+  // iOS 惯性滚动时 scroll 事件可能延迟，用逐帧跟踪兜底
+  ['touchstart', 'touchend'].forEach((type) => window.addEventListener(type, () => { if (isMobile()) trackTarget(); }, { passive: true }));
 
-  window.addEventListener('resize', () => { syncViewport(); refresh(); });
-  window.addEventListener('orientationchange', () => setTimeout(() => { syncViewport(); refresh(); }, 220));
+  window.addEventListener('resize', refresh);
+  window.addEventListener('orientationchange', () => setTimeout(refresh, 220));
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {
       syncViewport();
@@ -729,13 +725,12 @@
         if (editingText()) scrollOutputEnd();
       } else if (state.target && state.target.isConnected) {
         if (!root.classList.contains('kb-open')) ensureVisible(state.target, true);
-        position(false);
-        moveSpotlight(false);
+        pinTarget();
       }
     });
     window.visualViewport.addEventListener('scroll', () => { syncViewport(); });
   }
-  if (mobileQuery.addEventListener) mobileQuery.addEventListener('change', () => { setTaskOpen(false); syncViewport(); refresh(); });
+  if (mobileQuery.addEventListener) mobileQuery.addEventListener('change', () => { setTaskOpen(false); refresh(); });
 
   const initial = new URLSearchParams(window.location.search).get('guide');
   setBuddy(initial === 'whale' ? 'whale' : 'crab', { silent: true });
@@ -744,7 +739,7 @@
   setTaskOpen(false);
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
-      if (state.target && state.target.isConnected) { position(false); moveSpotlight(false); }
+      if (state.target && state.target.isConnected) pinTarget();
     });
   }
 

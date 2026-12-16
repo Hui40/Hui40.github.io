@@ -1,7 +1,6 @@
 /* ============ 游戏化引导层：角色、气泡、聚光灯、任务卡、终端 Dock ============ */
 [hidden]{display:none!important}
 .nav{z-index:80}
-html[data-busy="true"]{--busy:1}
 
 /* ---------- 任务卡 ---------- */
 .desk{grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:stretch}
@@ -76,8 +75,8 @@ html[data-busy="true"]{--busy:1}
 .buddy .claw,.buddy .whale-tail,.buddy .whale-fin,.buddy .whale-spout{transform-box:fill-box}
 .buddy .claw-left{transform-origin:100% 50%}
 .buddy .claw-right{transform-origin:100% 50%}
-.buddy .whale-tail{transform-origin:30% 96%;animation:tailWag 2.6s ease-in-out infinite}
-.buddy .whale-fin{transform-origin:82% 92%}
+.buddy .whale-tail{transform-origin:38% 81%;animation:tailWag 2.6s ease-in-out infinite}
+.buddy .whale-fin{transform-origin:50% 90%}
 .buddy .whale-spout{transform-origin:50% 100%}
 .buddy .spark{transform-box:fill-box;transform-origin:center}
 .buddy[data-mood="wave"] .claw-right{animation:clawWave .58s ease-in-out infinite alternate}
@@ -101,6 +100,7 @@ html[data-busy="true"]{--busy:1}
 .buddy[data-mood="happy"] .spark{animation:sparklePop .7s ease-in-out infinite alternate}
 .buddy[data-mood="alert"] .char-root{animation:charShake .4s ease-in-out 2}
 .buddy[data-mood="alert"] .face-alert{opacity:1}
+.buddy[data-buddy="whale"][data-mood="alert"] .eye-open{opacity:0}
 .buddy[data-mood="alert"] .art-sweat{opacity:1;animation:sweatDrop .8s ease-in infinite}
 
 /* ---------- 聚光灯与引导高亮 ---------- */
@@ -242,7 +242,6 @@ html.kb-open .spotlight{opacity:0!important}
 
   /* 手机端角色悬浮在视口内，紧贴终端输入区上方或页面底部安全区上方 */
   .buddy[data-mode="mobile"]{left:10px;right:10px;top:auto;bottom:var(--buddy-bottom,12px);width:auto;max-width:none;transform:none!important;gap:6px;align-items:flex-end;transition:opacity .24s ease,bottom .24s var(--ease)}
-  .buddy[data-mode="mobile"].is-tracking{transition:opacity .24s ease,bottom .24s var(--ease)}
   .buddy[data-mode="mobile"] .buddy-bubble{flex:1 1 auto;min-width:0;max-width:none;padding:8px 11px 9px;border-radius:14px;box-shadow:0 12px 30px rgb(20 38 84/.18)}
   .buddy[data-mode="mobile"] .buddy-figure{width:76px;height:76px}
   .buddy[data-mode="mobile"] .buddy-arrow{left:16px;top:-14px;width:28px;height:28px}
